@@ -37,7 +37,7 @@ class SeatHoldConcurrencyTest extends AbstractIntegrationTest {
 	private SeatHoldStrategies strategies;
 
 	@ParameterizedTest(name = "{0}")
-	@ValueSource(strings = {"optimistic"})
+	@ValueSource(strings = {"pessimistic", "optimistic", "redis"})
 	void fiveHundredUsersRaceForOneSeat_exactlyOneWins(String strategyName) {
 		SeatHoldStrategy strategy = strategies.get(strategyName);
 		UUID eventId = createEvent(createVenue(1, 1).id()).id();
@@ -57,7 +57,7 @@ class SeatHoldConcurrencyTest extends AbstractIntegrationTest {
 	}
 
 	@ParameterizedTest(name = "{0}")
-	@ValueSource(strings = {"optimistic"})
+	@ValueSource(strings = {"pessimistic", "optimistic", "redis"})
 	void twoHundredUsersGrabOverlappingGroups_invariantHolds(String strategyName) {
 		SeatHoldStrategy strategy = strategies.get(strategyName);
 		UUID eventId = createEvent(createVenue(5, 10).id()).id();  // 50 seats: R0-1 .. R4-10

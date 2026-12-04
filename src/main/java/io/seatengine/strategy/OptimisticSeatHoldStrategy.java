@@ -51,7 +51,14 @@ public class OptimisticSeatHoldStrategy implements SeatHoldStrategy {
 	/** Conditional update; rolls back and reports a conflict if any seat wasn't AVAILABLE. */
 	@Override
 	public HoldResult tryHold(UUID eventId, String userId, List<String> seatIds, Duration ttl) {
-		UUID holdId = UUID.randomUUID();
+		return tryHold(UUID.randomUUID(), eventId, userId, seatIds, ttl);
+	}
+
+	/**
+	 * Same as {@link #tryHold(UUID, String, List, Duration)} with a caller-chosen hold id. Used by
+	 * {@link RedisSeatHoldStrategy}, which has already written that id into Redis.
+	 */
+	HoldResult tryHold(UUID holdId, UUID eventId, String userId, List<String> seatIds, Duration ttl) {
 		return tx.execute(status -> {
 			int updated = eventSeats.holdIfAvailable(eventId, seatIds, holdId);
 			if (updated < seatIds.size()) {

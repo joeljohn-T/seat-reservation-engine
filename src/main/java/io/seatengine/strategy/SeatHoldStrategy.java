@@ -31,4 +31,12 @@ public interface SeatHoldStrategy {
 	 * @throws io.seatengine.domain.ReservationException {@code ACTIVE_HOLD_EXISTS} if the user already has an active hold for the event
 	 */
 	HoldResult tryHold(UUID eventId, String userId, List<String> seatIds, Duration ttl);
+
+	/**
+	 * Called after a transaction that returned a hold's seats to AVAILABLE (release, expiry,
+	 * cancellation) has committed. Strategies that keep state outside Postgres clean it up here;
+	 * the default does nothing.
+	 */
+	default void seatsReleased(UUID eventId, UUID holdId, List<String> seatIds) {
+	}
 }

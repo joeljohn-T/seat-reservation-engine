@@ -43,16 +43,24 @@ class NaiveDoubleBookingDemoTest extends AbstractIntegrationTest {
 		assertThat(guardIndexes).isZero();
 	}
 
+	/**
+	 * No artificial sleep widens the race window: the race is real but timing-dependent. In
+	 * practice nearly every run shows it (typically as many winners as there are pooled
+	 * connections), but a single run can occasionally end with one winner, so the race is
+	 * attempted on a fresh event up to 3 times.
+	 */
 	@Test
 	void fiveHundredUsersRaceForOneSeat_severalWin() {
-		UUID eventId = createEvent(createVenue(1, 1).id()).id();
-
-		List<Outcome<HoldResult>> outcomes = runConcurrently(500,
-				i -> strategies.active().tryHold(eventId, "user-" + i, List.of("R0-1"), Duration.ofMinutes(10)));
-
-		long winners = outcomes.stream().filter(o -> o.value() instanceof HoldResult.Held).count();
-		List<InvariantChecker.Violation> violations = InvariantChecker.violations(jdbc, eventId);
-		log.info("naive: {} of 500 users were told they hold the only seat", winners);
+		long winners = 0;
+		List<InvariantChecker.Violation> violations = List.of();
+		for (int attempt = 1; attempt <= 3 && winners <= 1; attempt++) {
+			UUID eventId = createEvent(createVenue(1, 1).id()).id();
+			List<Outcome<HoldResult>> outcomes = runConcurrently(500,
+					i -> strategies.active().tryHold(eventId, "user-" + i, List.of("R0-1"), Duration.ofMinutes(10)));
+			winners = outcomes.stream().filter(o -> o.value() instanceof HoldResult.Held).count();
+			violations = InvariantChecker.violations(jdbc, eventId);
+			log.info("naive attempt {}: {} of 500 users were told they hold the only seat", attempt, winners);
+		}
 
 		// The bug, made visible: more than one user was told "the seat is yours".
 		assertThat(winners).as("users who were told they hold the only seat").isGreaterThan(1);

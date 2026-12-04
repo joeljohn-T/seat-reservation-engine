@@ -17,11 +17,14 @@ import java.time.Duration;
  *                        naive, pessimistic, optimistic or redis
  * @param holdTtl         how long a hold lasts before it expires
  * @param maxSeatsPerHold most seats one hold may contain
+ * @param lockTimeout     longest a pessimistic hold waits for a row lock before giving up
+ *                        (Postgres {@code lock_timeout}), so blocked requests can't pile up
  */
 @Validated
 @ConfigurationProperties("reservation")
 public record ReservationProperties(
 		@NotBlank String strategy,
 		@NotNull Duration holdTtl,
-		@Min(1) @Max(100) int maxSeatsPerHold) {
+		@Min(1) @Max(100) int maxSeatsPerHold,
+		@NotNull Duration lockTimeout) {
 }

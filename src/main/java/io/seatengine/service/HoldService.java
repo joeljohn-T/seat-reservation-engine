@@ -16,6 +16,7 @@ import io.seatengine.strategy.HoldResult;
 import io.seatengine.strategy.SeatHoldStrategies;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.Map;
@@ -33,14 +34,16 @@ public class HoldService {
 	private final EventRepository events;
 	private final EventSeatRepository eventSeats;
 	private final HoldRepository holds;
+	private final TransactionTemplate tx;
 
 	public HoldService(SeatHoldStrategies strategies, ReservationProperties properties, EventRepository events,
-			EventSeatRepository eventSeats, HoldRepository holds) {
+			EventSeatRepository eventSeats, HoldRepository holds, TransactionTemplate tx) {
 		this.strategies = strategies;
 		this.properties = properties;
 		this.events = events;
 		this.eventSeats = eventSeats;
 		this.holds = holds;
+		this.tx = tx;
 	}
 
 	/**
@@ -85,24 +88,28 @@ public class HoldService {
 	 * already ended (released or expired) does nothing, so DELETE stays idempotent.
 	 *
 	 * <p>The hold row is locked first ({@code FOR UPDATE}), so a release can't interleave with a
-	 * confirm or the expiry sweeper working on the same hold.
+	 * confirm or the expiry sweeper working on the same hold. Once the transaction has committed,
+	 * the active strategy is told so it can clear any state it keeps outside Postgres (Redis keys).
 	 *
 	 * @throws ReservationException {@code HOLD_NOT_FOUND}, {@code HOLD_NOT_OWNED} or {@code HOLD_ALREADY_CONFIRMED}
 	 */
-	@Transactional
 	public void releaseHold(UUID holdId, String userId) {
-		Hold hold = holds.findForUpdate(holdId).orElseThrow(() -> notFound(holdId)).hold();
-		requireOwner(hold, userId);
-		switch (hold.status()) {
-			case CONFIRMED -> throw new ReservationException(ErrorCode.HOLD_ALREADY_CONFIRMED,
-					"hold was confirmed; cancel the booking instead");
-			case RELEASED, EXPIRED -> {
-				// already over: nothing to do
-			}
-			case ACTIVE -> {
-				eventSeats.releaseHeldBy(hold.eventId(), holdId);
-				holds.updateStatus(holdId, HoldStatus.RELEASED);
-			}
+		Hold released = tx.execute(status -> {
+			Hold hold = holds.findForUpdate(holdId).orElseThrow(() -> notFound(holdId)).hold();
+			requireOwner(hold, userId);
+			return switch (hold.status()) {
+				case CONFIRMED -> throw new ReservationException(ErrorCode.HOLD_ALREADY_CONFIRMED,
+						"hold was confirmed; cancel the booking instead");
+				case RELEASED, EXPIRED -> null;  // already over: nothing to do
+				case ACTIVE -> {
+					eventSeats.releaseHeldBy(hold.eventId(), holdId);
+					holds.updateStatus(holdId, HoldStatus.RELEASED);
+					yield hold;
+				}
+			};
+		});
+		if (released != null) {
+			strategies.active().seatsReleased(released.eventId(), released.id(), released.seatIds());
 		}
 	}
 

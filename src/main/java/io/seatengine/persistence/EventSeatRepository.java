@@ -6,6 +6,7 @@ import io.seatengine.domain.SeatStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
+import java.time.Duration;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -78,6 +79,47 @@ public class EventSeatRepository {
 				},
 				eventId, seatIds.toArray(String[]::new));
 		return statuses;
+	}
+
+	/**
+	 * Locks the requested seat rows ({@code FOR UPDATE}) in seat_id order and returns their
+	 * statuses. Other writers to these rows wait until the current transaction ends.
+	 *
+	 * <p>With ORDER BY, Postgres locks rows one at a time in the sorted order, so every
+	 * transaction calling this acquires overlapping locks in the same order (see
+	 * {@link io.seatengine.strategy.PessimisticSeatHoldStrategy} for why that prevents deadlocks).
+	 */
+	public Map<String, SeatStatus> lockSeatsInOrder(UUID eventId, List<String> seatIds) {
+		Map<String, SeatStatus> statuses = new HashMap<>();
+		jdbc.query("""
+						SELECT seat_id, status FROM event_seat
+						WHERE event_id = ? AND seat_id = ANY(?)
+						ORDER BY seat_id
+						FOR UPDATE
+						""",
+				rs -> {
+					statuses.put(rs.getString("seat_id"), SeatStatus.valueOf(rs.getString("status")));
+				},
+				eventId, seatIds.toArray(String[]::new));
+		return statuses;
+	}
+
+	/** Marks seats HELD. Only safe when the caller already holds their row locks. */
+	public void markHeld(UUID eventId, List<String> seatIds, UUID holdId) {
+		jdbc.update("""
+						UPDATE event_seat
+						SET status = 'HELD', hold_id = ?, version = version + 1, updated_at = now()
+						WHERE event_id = ? AND seat_id = ANY(?)
+						""",
+				holdId, eventId, seatIds.toArray(String[]::new));
+	}
+
+	/**
+	 * Sets Postgres' {@code lock_timeout} for the current transaction only ({@code is_local = true}),
+	 * so a statement waiting for a row lock longer than this fails instead of blocking forever.
+	 */
+	public void setLocalLockTimeout(Duration timeout) {
+		jdbc.queryForObject("SELECT set_config('lock_timeout', ?, true)", String.class, timeout.toMillis() + "ms");
 	}
 
 	/**

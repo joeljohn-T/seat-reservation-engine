@@ -39,6 +39,10 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-seats}
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
+      # Which seat-hold strategy to run: naive | pessimistic | optimistic | redis.
+      # For naive, also set SPRING_PROFILES_ACTIVE=naive (separate schema without the guard index).
+      RESERVATION_STRATEGY: ${RESERVATION_STRATEGY:-optimistic}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
     depends_on:
       postgres:
         condition: service_healthy

@@ -36,3 +36,4 @@ reservation:
   strategy: optimistic
   hold-ttl: 10m
   max-seats-per-hold: 8
+  lock-timeout: 2s
