@@ -1,0 +1,17 @@
+# Profile for the deliberately broken "naive" strategy (benchmark/demo only).
+#
+# It runs in its own Postgres schema, "naive", migrated WITHOUT the db/guard location, so the
+# partial unique index on booking_seat doesn't exist there and the race shows up as real
+# double bookings. The normal "public" schema is never touched and always keeps the index.
+reservation:
+  strategy: naive
+
+spring:
+  datasource:
+    hikari:
+      # Every pooled connection gets search_path = naive.
+      schema: naive
+  flyway:
+    schemas: naive
+    default-schema: naive
+    locations: classpath:db/migration

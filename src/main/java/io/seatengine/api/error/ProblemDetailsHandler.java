@@ -4,6 +4,7 @@ import io.seatengine.domain.ErrorCode;
 import io.seatengine.domain.ReservationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -12,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -40,7 +42,21 @@ public class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
 		ErrorCode code = ex.code();
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.valueOf(code.httpStatus()), ex.getMessage());
 		problem.setProperty(CODE, code.name());
+		ex.properties().forEach(problem::setProperty);
 		return ResponseEntity.status(code.httpStatus()).body(problem);
+	}
+
+	/**
+	 * Postgres gave up waiting for a row lock (deadlock victim or lock timeout). The transaction
+	 * was rolled back, so nothing changed and the client can safely retry.
+	 */
+	@ExceptionHandler(PessimisticLockingFailureException.class)
+	public ResponseEntity<ProblemDetail> handleLockFailure(PessimisticLockingFailureException ex) {
+		log.warn("Lock contention: {}", ex.getMostSpecificCause().getMessage());
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+				"too much contention on these seats, please retry");
+		problem.setProperty(CODE, ErrorCode.CONTENTION.name());
+		return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header(HttpHeaders.RETRY_AFTER, "1").body(problem);
 	}
 
 	@ExceptionHandler(Exception.class)
@@ -71,6 +87,9 @@ public class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
 		}
 		if (ex instanceof HttpMessageNotReadableException) {
 			return ErrorCode.MALFORMED_REQUEST.name();
+		}
+		if (ex instanceof MissingRequestHeaderException) {
+			return ErrorCode.MISSING_HEADER.name();
 		}
 		// Framework errors without a domain code (404 for an unknown path, 405, 415...) use the
 		// HTTP status name, e.g. NOT_FOUND, which is just as stable.

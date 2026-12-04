@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -66,6 +67,78 @@ public class EventSeatRepository {
 						rs.getInt("price_cents"),
 						SeatStatus.valueOf(rs.getString("status"))),
 				eventId);
+	}
+
+	/** Current status of each requested seat, read without any lock. Missing seats are absent from the map. */
+	public Map<String, SeatStatus> findStatuses(UUID eventId, List<String> seatIds) {
+		Map<String, SeatStatus> statuses = new HashMap<>();
+		jdbc.query("SELECT seat_id, status FROM event_seat WHERE event_id = ? AND seat_id = ANY(?)",
+				rs -> {
+					statuses.put(rs.getString("seat_id"), SeatStatus.valueOf(rs.getString("status")));
+				},
+				eventId, seatIds.toArray(String[]::new));
+		return statuses;
+	}
+
+	/**
+	 * NAIVE ONLY. Marks the seats HELD with no condition on their current status, overwriting
+	 * whatever hold was there. Correct strategies never call this.
+	 */
+	public void markHeldUnconditionally(UUID eventId, List<String> seatIds, UUID holdId) {
+		jdbc.update("""
+						UPDATE event_seat
+						SET status = 'HELD', hold_id = ?, version = version + 1, updated_at = now()
+						WHERE event_id = ? AND seat_id = ANY(?)
+						""",
+				holdId, eventId, seatIds.toArray(String[]::new));
+	}
+
+	/**
+	 * The conditional update at the heart of the optimistic strategy: only rows that are still
+	 * AVAILABLE are changed. See {@link io.seatengine.strategy.OptimisticSeatHoldStrategy} for
+	 * why this is atomic.
+	 *
+	 * @return how many seats were held; fewer than requested means some were taken
+	 */
+	public int holdIfAvailable(UUID eventId, List<String> seatIds, UUID holdId) {
+		return jdbc.update("""
+						UPDATE event_seat
+						SET status = 'HELD', hold_id = ?, version = version + 1, updated_at = now()
+						WHERE event_id = ? AND seat_id = ANY(?) AND status = 'AVAILABLE'
+						""",
+				holdId, eventId, seatIds.toArray(String[]::new));
+	}
+
+	/** Which of {@code seatIds} are currently held by {@code holdId} (visible to the current transaction). */
+	public List<String> findSeatIdsHeldBy(UUID eventId, List<String> seatIds, UUID holdId) {
+		return jdbc.queryForList(
+				"SELECT seat_id FROM event_seat WHERE event_id = ? AND seat_id = ANY(?) AND hold_id = ?",
+				String.class, eventId, seatIds.toArray(String[]::new), holdId);
+	}
+
+	/** Which of {@code seatIds} don't exist for this event at all. */
+	public List<String> findMissingSeatIds(UUID eventId, List<String> seatIds) {
+		return jdbc.queryForList("""
+						SELECT s FROM unnest(?::text[]) AS s
+						WHERE NOT EXISTS (SELECT 1 FROM event_seat es WHERE es.event_id = ? AND es.seat_id = s)
+						ORDER BY s
+						""",
+				String.class, seatIds.toArray(String[]::new), eventId);
+	}
+
+	/**
+	 * Returns the hold's seats to AVAILABLE. The {@code hold_id = ?} condition means this can
+	 * only ever free seats that this hold still owns, never someone else's.
+	 *
+	 * @return the number of seats released
+	 */
+	public int releaseHeldBy(UUID eventId, UUID holdId) {
+		return jdbc.update("""
+						UPDATE event_seat
+						SET status = 'AVAILABLE', hold_id = NULL, version = version + 1, updated_at = now()
+						WHERE event_id = ? AND hold_id = ? AND status = 'HELD'
+						""",
+				eventId, holdId);
 	}
 
 	public SeatCounts countByStatus(UUID eventId) {

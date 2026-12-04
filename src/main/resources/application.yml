@@ -30,3 +30,9 @@ management:
     health:
       # Show the db and redis sub-checks so "UP" proves both dependencies are reachable.
       show-components: always
+
+reservation:
+  # naive | pessimistic | optimistic | redis   (naive is deliberately broken; use the "naive" profile)
+  strategy: optimistic
+  hold-ttl: 10m
+  max-seats-per-hold: 8
