@@ -1,0 +1,24 @@
+# Base configuration. Every value can be overridden by an environment variable
+# using Spring's relaxed binding, e.g. spring.datasource.url -> SPRING_DATASOURCE_URL.
+# The defaults below point at the local docker compose services and are not secrets.
+spring:
+  application:
+    name: seat-reservation-engine
+  datasource:
+    url: jdbc:postgresql://localhost:5432/seats
+    username: seats
+    password: seats
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      # Show the db and redis sub-checks so "UP" proves both dependencies are reachable.
+      show-components: always

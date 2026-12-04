@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      # Unit + integration tests. Testcontainers uses the Docker engine that GitHub's Ubuntu runners provide.
+      - name: Build and test
+        run: ./mvnw -B verify
+
+      # Make sure the image used by docker compose still builds.
+      - name: Build Docker image
+        run: docker build -t seat-reservation-engine:ci .

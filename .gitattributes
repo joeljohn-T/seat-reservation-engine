@@ -1,0 +1,4 @@
+# LF everywhere so scripts mounted into Linux containers work from a Windows checkout.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.jar binary
