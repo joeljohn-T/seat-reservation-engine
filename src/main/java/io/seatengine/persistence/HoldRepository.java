@@ -84,13 +84,52 @@ public class HoldRepository {
 		jdbc.update("UPDATE hold SET status = ? WHERE id = ?", status.name(), holdId);
 	}
 
+	/**
+	 * The sweeper's query: locks up to {@code limit} ACTIVE holds whose expiry time has passed,
+	 * oldest first.
+	 *
+	 * <p>{@code SKIP LOCKED} makes rows that another transaction has locked invisible to this
+	 * query instead of making it wait. Two sweepers (for example on two app instances) therefore
+	 * take disjoint batches and never block each other, and a hold that a confirm or release is
+	 * working on right now is simply left for the next run.
+	 */
+	public List<Hold> lockExpiredActive(int limit) {
+		return selectHolds("""
+				WHERE h.status = 'ACTIVE' AND h.expires_at <= now()
+				ORDER BY h.expires_at
+				LIMIT ?
+				FOR UPDATE OF h SKIP LOCKED
+				""", limit).stream().map(HoldSnapshot::hold).toList();
+	}
+
+	/**
+	 * Locks the user's ACTIVE-but-expired hold for this event, if there is one. At most one row
+	 * can match, because of the {@code hold_one_active_per_user} index. Skips it if it is locked:
+	 * then someone else (the sweeper or a confirm) is already dealing with it.
+	 */
+	public List<Hold> lockExpiredActiveOfUser(UUID eventId, String userId) {
+		return selectHolds("""
+				WHERE h.event_id = ? AND h.user_id = ? AND h.status = 'ACTIVE' AND h.expires_at <= now()
+				FOR UPDATE OF h SKIP LOCKED
+				""", eventId, userId).stream().map(HoldSnapshot::hold).toList();
+	}
+
+	/** Marks the given holds EXPIRED. The caller must hold their row locks. */
+	public void markExpired(List<UUID> holdIds) {
+		jdbc.update("UPDATE hold SET status = 'EXPIRED' WHERE id = ANY(?::uuid[]) AND status = 'ACTIVE'",
+				(Object) SqlArrays.uuids(holdIds));
+	}
+
 	private Optional<HoldSnapshot> select(UUID holdId, String lockClause) {
+		return selectHolds("WHERE h.id = ?" + lockClause, holdId).stream().findFirst();
+	}
+
+	private List<HoldSnapshot> selectHolds(String whereAndLock, Object... args) {
 		return jdbc.query("""
 						SELECT h.id, h.event_id, h.user_id, h.status, h.expires_at, now() AS db_now,
 						       ARRAY(SELECT hs.seat_id FROM hold_seat hs WHERE hs.hold_id = h.id ORDER BY hs.seat_id) AS seat_ids
 						FROM hold h
-						WHERE h.id = ?
-						""" + lockClause,
+						""" + whereAndLock,
 				(rs, i) -> new HoldSnapshot(
 						new Hold(
 								rs.getObject("id", UUID.class),
@@ -100,6 +139,6 @@ public class HoldRepository {
 								rs.getTimestamp("expires_at").toInstant(),
 								Arrays.asList((String[]) rs.getArray("seat_ids").getArray())),
 						rs.getTimestamp("db_now").toInstant()),
-				holdId).stream().findFirst();
+				args);
 	}
 }

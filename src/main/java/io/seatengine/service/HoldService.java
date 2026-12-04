@@ -34,15 +34,17 @@ public class HoldService {
 	private final EventRepository events;
 	private final EventSeatRepository eventSeats;
 	private final HoldRepository holds;
+	private final HoldExpiryService expiry;
 	private final TransactionTemplate tx;
 
 	public HoldService(SeatHoldStrategies strategies, ReservationProperties properties, EventRepository events,
-			EventSeatRepository eventSeats, HoldRepository holds, TransactionTemplate tx) {
+			EventSeatRepository eventSeats, HoldRepository holds, HoldExpiryService expiry, TransactionTemplate tx) {
 		this.strategies = strategies;
 		this.properties = properties;
 		this.events = events;
 		this.eventSeats = eventSeats;
 		this.holds = holds;
+		this.expiry = expiry;
 		this.tx = tx;
 	}
 
@@ -51,6 +53,11 @@ public class HoldService {
 	 *
 	 * <p>Not {@code @Transactional}: the strategy controls its own transaction (and the Redis
 	 * strategy does work outside of it).
+	 *
+	 * <p>If the user's previous hold for this event has expired but the sweeper hasn't processed
+	 * it yet, the database still counts it as their one active hold. In that case it is expired
+	 * on the spot and the request is tried once more. This check runs only after the
+	 * {@code ACTIVE_HOLD_EXISTS} error, so normal requests don't pay for an extra query.
 	 *
 	 * @throws ReservationException {@code INVALID_SEAT_SELECTION}, {@code TOO_MANY_SEATS}, {@code EVENT_NOT_FOUND},
 	 *         {@code EVENT_NOT_ON_SALE}, {@code UNKNOWN_SEATS}, {@code SEAT_UNAVAILABLE} or {@code ACTIVE_HOLD_EXISTS}
@@ -63,7 +70,15 @@ public class HoldService {
 			throw new ReservationException(ErrorCode.EVENT_NOT_ON_SALE, "event is " + event.status() + ", not ON_SALE");
 		}
 
-		HoldResult result = strategies.active().tryHold(eventId, userId, seatIds, properties.holdTtl());
+		HoldResult result;
+		try {
+			result = strategies.active().tryHold(eventId, userId, seatIds, properties.holdTtl());
+		} catch (ReservationException e) {
+			if (e.code() != ErrorCode.ACTIVE_HOLD_EXISTS || !expiry.expireOwnExpiredHold(eventId, userId)) {
+				throw e;
+			}
+			result = strategies.active().tryHold(eventId, userId, seatIds, properties.holdTtl());
+		}
 		return switch (result) {
 			case HoldResult.Held held -> new HoldSnapshot(
 					new Hold(held.holdId(), eventId, userId, HoldStatus.ACTIVE, held.expiresAt(), seatIds), held.now());
@@ -85,7 +100,9 @@ public class HoldService {
 
 	/**
 	 * Releases an active hold early and returns its seats to AVAILABLE. Releasing a hold that
-	 * already ended (released or expired) does nothing, so DELETE stays idempotent.
+	 * already ended (released or expired) does nothing, so DELETE stays idempotent. A hold past
+	 * its expiry time that the sweeper hasn't reached yet is marked EXPIRED rather than RELEASED,
+	 * so its final status matches what GET already reported.
 	 *
 	 * <p>The hold row is locked first ({@code FOR UPDATE}), so a release can't interleave with a
 	 * confirm or the expiry sweeper working on the same hold. Once the transaction has committed,
@@ -94,23 +111,25 @@ public class HoldService {
 	 * @throws ReservationException {@code HOLD_NOT_FOUND}, {@code HOLD_NOT_OWNED} or {@code HOLD_ALREADY_CONFIRMED}
 	 */
 	public void releaseHold(UUID holdId, String userId) {
-		Hold released = tx.execute(status -> {
-			Hold hold = holds.findForUpdate(holdId).orElseThrow(() -> notFound(holdId)).hold();
+		List<Hold> freed = tx.execute(status -> {
+			HoldSnapshot snapshot = holds.findForUpdate(holdId).orElseThrow(() -> notFound(holdId));
+			Hold hold = snapshot.hold();
 			requireOwner(hold, userId);
+			if (hold.isExpiredButUnswept(snapshot.now())) {
+				return expiry.expireLocked(List.of(hold));
+			}
 			return switch (hold.status()) {
 				case CONFIRMED -> throw new ReservationException(ErrorCode.HOLD_ALREADY_CONFIRMED,
 						"hold was confirmed; cancel the booking instead");
-				case RELEASED, EXPIRED -> null;  // already over: nothing to do
+				case RELEASED, EXPIRED -> List.<Hold>of();  // already over: nothing to do
 				case ACTIVE -> {
-					eventSeats.releaseHeldBy(hold.eventId(), holdId);
+					eventSeats.releaseSeatsOfHolds(List.of(holdId));
 					holds.updateStatus(holdId, HoldStatus.RELEASED);
-					yield hold;
+					yield List.of(hold);
 				}
 			};
 		});
-		if (released != null) {
-			strategies.active().seatsReleased(released.eventId(), released.id(), released.seatIds());
-		}
+		expiry.notifyReleased(freed);
 	}
 
 	/** Seats that don't exist get a 400 (client bug); seats taken by someone else get a 409. */

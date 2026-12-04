@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.time.Duration;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
@@ -169,18 +170,74 @@ public class EventSeatRepository {
 	}
 
 	/**
-	 * Returns the hold's seats to AVAILABLE. The {@code hold_id = ?} condition means this can
-	 * only ever free seats that this hold still owns, never someone else's.
+	 * Returns every seat still HELD by one of these holds to AVAILABLE (release and expiry).
+	 * The {@code hold_id} condition means this can only free seats a hold still owns, never
+	 * someone else's. The caller must hold the holds' row locks.
+	 *
+	 * <p><b>Lock order:</b> the seat rows are first locked sorted by (event_id, seat_id), the same
+	 * order the pessimistic strategy locks in. A plain UPDATE would lock rows in whatever order the
+	 * plan visits them; with a batch of many holds that could be, say, B-1 then A-1 while a
+	 * pessimistic hold locks A-1 then waits for B-1: a deadlock. One shared order makes that
+	 * cycle impossible. Seats are found through {@code hold_seat}, so only the holds' own seats are
+	 * read, not every seat of the event.
 	 *
 	 * @return the number of seats released
 	 */
-	public int releaseHeldBy(UUID eventId, UUID holdId) {
+	public int releaseSeatsOfHolds(Collection<UUID> holdIds) {
+		return jdbc.update("""
+						WITH locked AS (
+						    SELECT es.event_id, es.seat_id
+						    FROM hold_seat hs
+						    JOIN event_seat es ON es.event_id = hs.event_id AND es.seat_id = hs.seat_id
+						    WHERE hs.hold_id = ANY(?::uuid[]) AND es.hold_id = hs.hold_id AND es.status = 'HELD'
+						    ORDER BY es.event_id, es.seat_id
+						    FOR UPDATE OF es
+						)
+						UPDATE event_seat es
+						SET status = 'AVAILABLE', hold_id = NULL, version = version + 1, updated_at = now()
+						FROM locked
+						WHERE es.event_id = locked.event_id AND es.seat_id = locked.seat_id
+						""",
+				(Object) SqlArrays.uuids(holdIds));
+	}
+
+	/** Sum of the seats' prices: what a hold costs. */
+	public long totalPriceCents(UUID eventId, List<String> seatIds) {
+		return jdbc.queryForObject(
+				"SELECT coalesce(sum(price_cents), 0) FROM event_seat WHERE event_id = ? AND seat_id = ANY(?)",
+				Long.class, eventId, seatIds.toArray(String[]::new));
+	}
+
+	/**
+	 * Turns the hold's seats into BOOKED seats of the booking. Only seats still HELD by this hold
+	 * change. Call {@link #lockSeatsInOrder} first, in the same transaction, so the row locks are
+	 * taken in the shared order (see {@link #releaseSeatsOfHolds}).
+	 *
+	 * @return the number of seats booked; anything less than {@code seatIds.size()} means the hold
+	 *         no longer owns all its seats
+	 */
+	public int bookHeldSeats(UUID eventId, List<String> seatIds, UUID holdId, UUID bookingId) {
 		return jdbc.update("""
 						UPDATE event_seat
-						SET status = 'AVAILABLE', hold_id = NULL, version = version + 1, updated_at = now()
-						WHERE event_id = ? AND hold_id = ? AND status = 'HELD'
+						SET status = 'BOOKED', booking_id = ?, hold_id = NULL, version = version + 1, updated_at = now()
+						WHERE event_id = ? AND seat_id = ANY(?) AND hold_id = ? AND status = 'HELD'
 						""",
-				eventId, holdId);
+				bookingId, eventId, seatIds.toArray(String[]::new), holdId);
+	}
+
+	/**
+	 * Returns a cancelled booking's seats to AVAILABLE. Only seats still BOOKED by this booking
+	 * change. Call {@link #lockSeatsInOrder} first, as for {@link #bookHeldSeats}.
+	 *
+	 * @return the number of seats freed
+	 */
+	public int releaseBookedSeats(UUID eventId, List<String> seatIds, UUID bookingId) {
+		return jdbc.update("""
+						UPDATE event_seat
+						SET status = 'AVAILABLE', booking_id = NULL, version = version + 1, updated_at = now()
+						WHERE event_id = ? AND seat_id = ANY(?) AND booking_id = ? AND status = 'BOOKED'
+						""",
+				eventId, seatIds.toArray(String[]::new), bookingId);
 	}
 
 	public SeatCounts countByStatus(UUID eventId) {

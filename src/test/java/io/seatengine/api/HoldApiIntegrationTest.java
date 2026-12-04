@@ -3,6 +3,7 @@ package io.seatengine.api;
 import io.seatengine.AbstractIntegrationTest;
 import io.seatengine.api.HoldController.HoldResponse;
 import io.seatengine.domain.HoldStatus;
+import io.seatengine.support.InvariantChecker;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -160,6 +161,31 @@ class HoldApiIntegrationTest extends AbstractIntegrationTest {
 				.expectBody()
 				.jsonPath("$.status").isEqualTo("EXPIRED")
 				.jsonPath("$.secondsRemaining").isEqualTo(0);
+	}
+
+	@Test
+	void userWhoseOldHoldExpiredButIsUnsweptCanHoldAgainAtOnce() {
+		UUID oldHold = createHold("erin", "R1-5");
+		jdbc.update("UPDATE hold SET expires_at = now() - interval '1 second' WHERE id = ?", oldHold);
+
+		createHold("erin", "R1-6");
+
+		assertThat(holdStatus(oldHold)).isEqualTo("EXPIRED");
+		assertThat(seatStatus("R1-5")).isEqualTo("AVAILABLE");
+		assertThat(InvariantChecker.violations(jdbc, eventId)).isEmpty();
+	}
+
+	@Test
+	void releasingAnExpiredButUnsweptHoldRecordsItAsExpired() {
+		UUID holdId = createHold("frank", "R1-7");
+		jdbc.update("UPDATE hold SET expires_at = now() - interval '1 second' WHERE id = ?", holdId);
+
+		client.delete().uri("/api/v1/holds/{id}", holdId).header("X-User-Id", "frank")
+				.exchange()
+				.expectStatus().isNoContent();
+
+		assertThat(holdStatus(holdId)).isEqualTo("EXPIRED");
+		assertThat(seatStatus("R1-7")).isEqualTo("AVAILABLE");
 	}
 
 	private UUID createHold(String userId, String seatId) {

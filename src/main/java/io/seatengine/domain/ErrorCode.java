@@ -15,14 +15,21 @@ public enum ErrorCode {
 	INVALID_SEAT_SELECTION(400),
 	TOO_MANY_SEATS(400),
 	UNKNOWN_SEATS(400),
+	/** The mock payment gateway declined the charge. The hold stays active, so the user can retry. */
+	PAYMENT_FAILED(402),
 	HOLD_NOT_OWNED(403),
+	BOOKING_NOT_OWNED(403),
 	VENUE_NOT_FOUND(404),
 	EVENT_NOT_FOUND(404),
 	HOLD_NOT_FOUND(404),
+	BOOKING_NOT_FOUND(404),
 	SEAT_UNAVAILABLE(409),
 	ACTIVE_HOLD_EXISTS(409),
 	EVENT_NOT_ON_SALE(409),
 	HOLD_ALREADY_CONFIRMED(409),
+	HOLD_RELEASED(409),
+	/** The hold's time ran out (whether or not the expiry sweeper has processed it yet). */
+	HOLD_EXPIRED(410),
 	INTERNAL_ERROR(500),
 	/** A lock could not be taken in time (deadlock victim or lock timeout). Safe to retry. */
 	CONTENTION(503);

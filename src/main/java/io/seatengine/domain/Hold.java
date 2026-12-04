@@ -3,6 +3,7 @@ package io.seatengine.domain;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -32,5 +33,27 @@ public record Hold(UUID id, UUID eventId, String userId, HoldStatus status, Inst
 
 	public boolean isOwnedBy(String candidateUserId) {
 		return userId.equals(candidateUserId);
+	}
+
+	/**
+	 * True when the row still says ACTIVE but the expiry time has passed: the sweeper hasn't
+	 * reached this hold yet. Whoever has the hold row locked may expire it on the spot.
+	 */
+	public boolean isExpiredButUnswept(Instant now) {
+		return status == HoldStatus.ACTIVE && effectiveStatus(now) == HoldStatus.EXPIRED;
+	}
+
+	/**
+	 * Why this hold can't be confirmed at {@code now}, or empty if it can. Uses the effective
+	 * status, so a hold past its expiry time is refused even if the sweeper hasn't run yet.
+	 * Ownership is checked separately, because it is a 403 and must be checked first.
+	 */
+	public Optional<ReservationException> confirmationError(Instant now) {
+		return switch (effectiveStatus(now)) {
+			case ACTIVE -> Optional.empty();
+			case EXPIRED -> Optional.of(new ReservationException(ErrorCode.HOLD_EXPIRED, "hold expired at " + expiresAt));
+			case RELEASED -> Optional.of(new ReservationException(ErrorCode.HOLD_RELEASED, "hold was released"));
+			case CONFIRMED -> Optional.of(new ReservationException(ErrorCode.HOLD_ALREADY_CONFIRMED, "hold is already confirmed"));
+		};
 	}
 }

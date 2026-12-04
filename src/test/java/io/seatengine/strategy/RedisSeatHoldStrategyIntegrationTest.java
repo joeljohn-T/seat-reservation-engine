@@ -97,6 +97,26 @@ class RedisSeatHoldStrategyIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void bookingMakesOwnKeysPermanentRecreatesMissingOnesAndLeavesOthersAlone() {
+		HoldResult.Held held = (HoldResult.Held) strategy.tryHold(eventId, "alice", List.of("R0-1", "R0-2", "R0-3"), TTL);
+		redis.delete(key("R0-2"));                            // expired while payment was in flight
+		redis.opsForValue().set(key("R0-3"), "other-hold");   // and someone else's claim, which isn't ours to change
+
+		strategy.seatsBooked(eventId, held.holdId(), List.of("R0-1", "R0-2", "R0-3"));
+
+		assertThat(redis.opsForValue().get(key("R0-1"))).isEqualTo(held.holdId().toString());
+		assertThat(redis.getExpire(key("R0-1"))).isEqualTo(-1L);   // -1: no TTL
+		assertThat(redis.opsForValue().get(key("R0-2"))).isEqualTo(held.holdId().toString());
+		assertThat(redis.getExpire(key("R0-2"))).isEqualTo(-1L);
+		assertThat(redis.opsForValue().get(key("R0-3"))).isEqualTo("other-hold");
+
+		// Cancelling the booking later deletes the keys through the normal release hook.
+		strategy.seatsReleased(eventId, held.holdId(), List.of("R0-1", "R0-2"));
+		assertThat(redis.hasKey(key("R0-1"))).isFalse();
+		assertThat(redis.hasKey(key("R0-2"))).isFalse();
+	}
+
+	@Test
 	void keysShareTheEventHashTagSoTheyMapToOneClusterSlot() {
 		assertThat(RedisSeatHoldStrategy.keys(eventId, List.of("A-1", "B-2")))
 				.containsExactly("seat:{" + eventId + "}:A-1", "seat:{" + eventId + "}:B-2");

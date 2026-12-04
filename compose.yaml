@@ -42,6 +42,8 @@ services:
       # Which seat-hold strategy to run: naive | pessimistic | optimistic | redis.
       # For naive, also set SPRING_PROFILES_ACTIVE=naive (separate schema without the guard index).
       RESERVATION_STRATEGY: ${RESERVATION_STRATEGY:-optimistic}
+      # How long a hold lasts, e.g. 10m or 30s (short values help when watching expiry).
+      RESERVATION_HOLD_TTL: ${RESERVATION_HOLD_TTL:-10m}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
     depends_on:
       postgres:

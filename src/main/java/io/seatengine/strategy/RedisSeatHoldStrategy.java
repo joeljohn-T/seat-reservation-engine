@@ -35,6 +35,10 @@ import java.util.UUID;
  * to the Postgres conditional update. It is slower but still correct, because Postgres alone
  * decides.
  *
+ * <p><b>Key lifecycle:</b> a hold writes the keys with the hold TTL. Release and expiry delete
+ * them (compare-and-delete), confirm makes them permanent ({@link #seatsBooked}), and
+ * cancelling the booking deletes them again.
+ *
  * <p><b>Key format:</b> {@code seat:{eventId}:seatId}. The braces are a Redis Cluster hash tag:
  * only the part inside {} is hashed to pick a slot, so every seat key of one event lands in the
  * same slot. A Lua script may only touch keys in a single slot on a cluster, so this keeps the
@@ -50,6 +54,8 @@ public class RedisSeatHoldStrategy implements SeatHoldStrategy {
 			(RedisScript) RedisScript.of(new ClassPathResource("redis/hold_seats.lua"), List.class);
 	private static final RedisScript<Long> RELEASE_SCRIPT =
 			RedisScript.of(new ClassPathResource("redis/release_seats.lua"), Long.class);
+	private static final RedisScript<Long> BOOK_SCRIPT =
+			RedisScript.of(new ClassPathResource("redis/book_seats.lua"), Long.class);
 
 	private final StringRedisTemplate redis;
 	private final OptimisticSeatHoldStrategy database;
@@ -102,6 +108,21 @@ public class RedisSeatHoldStrategy implements SeatHoldStrategy {
 	@Override
 	public void seatsReleased(UUID eventId, UUID holdId, List<String> seatIds) {
 		undoClaim(keys(eventId, seatIds), holdId);
+	}
+
+	/**
+	 * Removes the TTL from the booked seats' keys (or recreates missing ones), so they keep
+	 * rejecting requests until the booking is cancelled.
+	 */
+	@Override
+	public void seatsBooked(UUID eventId, UUID holdId, List<String> seatIds) {
+		try {
+			redis.execute(BOOK_SCRIPT, keys(eventId, seatIds), holdId.toString());
+		} catch (DataAccessException e) {
+			// Safe to ignore: without the keys, requests for these seats reach Postgres, whose
+			// conditional update rejects them. Slower, never wrong.
+			log.warn("Could not make Redis seat keys permanent for hold {}: {}", holdId, e.getMessage());
+		}
 	}
 
 	private void undoClaim(List<String> keys, UUID holdId) {

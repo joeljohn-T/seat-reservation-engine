@@ -1,6 +1,7 @@
 package io.seatengine;
 
 import io.seatengine.api.EventController.EventResponse;
+import io.seatengine.api.HoldController.HoldResponse;
 import io.seatengine.api.VenueController.VenueResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
@@ -25,12 +26,18 @@ import java.util.UUID;
  * Adding per-class configuration (for example {@code @MockitoBean}) would create a new context
  * and new containers, so keep that to a minimum.
  *
+ * <p>The scheduled expiry sweeper is off: tests call {@code HoldExpiryService.sweep()} when they
+ * want a sweep, so a background run can't change a hold in the middle of a test. The sweep batch
+ * size is small (25) so tests with a few dozen holds go through several batches. Payments go
+ * through {@link io.seatengine.support.ScriptedPaymentGateway}.
+ *
  * <p>Tests don't clean the database between runs: each test creates its own venue and event
  * with fresh UUIDs, so tests can't see each other's data.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+		properties = {"reservation.expiry.sweeper-enabled=false", "reservation.expiry.batch-size=25"})
 @AutoConfigureRestTestClient
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, TestPaymentConfiguration.class})
 public abstract class AbstractIntegrationTest {
 
 	@Autowired
@@ -73,4 +80,40 @@ public abstract class AbstractIntegrationTest {
 				.returnResult().getResponseBody();
 	}
 
+	/** Holds seats through the API and returns the new hold's id. */
+	protected UUID holdSeats(UUID eventId, String userId, String... seatIds) {
+		return client.post().uri("/api/v1/events/{id}/holds", eventId)
+				.header("X-User-Id", userId)
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(Map.of("seatIds", List.of(seatIds)))
+				.exchange()
+				.expectStatus().isCreated()
+				.expectBody(HoldResponse.class)
+				.returnResult().getResponseBody().id();
+	}
+
+	/** Calls the confirm endpoint; the caller checks the response. */
+	protected RestTestClient.ResponseSpec confirm(UUID holdId, String userId) {
+		return client.post().uri("/api/v1/holds/{id}/confirm", holdId)
+				.header("X-User-Id", userId)
+				.exchange();
+	}
+
+	protected String seatStatus(UUID eventId, String seatId) {
+		return jdbc.queryForObject("SELECT status FROM event_seat WHERE event_id = ? AND seat_id = ?",
+				String.class, eventId, seatId);
+	}
+
+	protected String holdStatus(UUID holdId) {
+		return jdbc.queryForObject("SELECT status FROM hold WHERE id = ?", String.class, holdId);
+	}
+
+	protected int bookingCount(UUID holdId) {
+		return jdbc.queryForObject("SELECT count(*) FROM booking WHERE hold_id = ?", Integer.class, holdId);
+	}
+
+	/** Moves a hold's expiry into the past, as if its time had run out, without waiting. */
+	protected void expireNow(UUID holdId) {
+		jdbc.update("UPDATE hold SET expires_at = now() - interval '1 second' WHERE id = ?", holdId);
+	}
 }

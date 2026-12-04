@@ -37,3 +37,11 @@ reservation:
   hold-ttl: 10m
   max-seats-per-hold: 8
   lock-timeout: 2s
+  payment:
+    # The payment gateway is a fake: it waits this long, then declines this share of charges.
+    latency: 100ms
+    failure-rate: 0.0
+  expiry:
+    sweeper-enabled: true
+    sweep-interval: 5s
+    batch-size: 500

@@ -39,4 +39,11 @@ public interface SeatHoldStrategy {
 	 */
 	default void seatsReleased(UUID eventId, UUID holdId, List<String> seatIds) {
 	}
+
+	/**
+	 * Called after the transaction that turned a hold's seats into BOOKED seats has committed.
+	 * Strategies that keep state outside Postgres make it permanent here; the default does nothing.
+	 */
+	default void seatsBooked(UUID eventId, UUID holdId, List<String> seatIds) {
+	}
 }
