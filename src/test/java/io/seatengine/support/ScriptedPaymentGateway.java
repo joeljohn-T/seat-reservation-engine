@@ -13,8 +13,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Payment gateway for tests. It approves instantly by default; a test can make it decline, or
- * pause inside {@code charge} until the test says go, for a given user id. Pausing is how the
+ * Payment gateway for tests. It approves instantly by default; a test can make it decline, throw
+ * (a crashed gateway), or pause inside {@code charge} until the test says go, for a given user id. Pausing is how the
  * tests put a confirm "in the middle of paying" and then change the hold under its feet.
  *
  * <p>Behaviour is keyed by user id so tests that use different user ids can't affect each other.
@@ -23,6 +23,7 @@ import java.util.concurrent.TimeUnit;
 public class ScriptedPaymentGateway implements PaymentGateway {
 
 	private final Set<String> decliningUsers = ConcurrentHashMap.newKeySet();
+	private final Set<String> crashingUsers = ConcurrentHashMap.newKeySet();
 	private final Map<String, Pause> pauses = new ConcurrentHashMap<>();
 	private final Map<String, UUID> holdByPaymentRef = new ConcurrentHashMap<>();
 	private final List<String> refundedRefs = new CopyOnWriteArrayList<>();
@@ -50,6 +51,7 @@ public class ScriptedPaymentGateway implements PaymentGateway {
 
 	public void reset() {
 		decliningUsers.clear();
+		crashingUsers.clear();
 		pauses.values().forEach(Pause::release);
 		pauses.clear();
 	}
@@ -60,6 +62,12 @@ public class ScriptedPaymentGateway implements PaymentGateway {
 
 	public void approveFor(String userId) {
 		decliningUsers.remove(userId);
+		crashingUsers.remove(userId);
+	}
+
+	/** Makes this user's charges throw, as if the gateway had crashed. Undo with {@link #approveFor}. */
+	public void crashFor(String userId) {
+		crashingUsers.add(userId);
 	}
 
 	/** Makes the next {@code expectedCharges} charges of this user wait until {@link Pause#release()}. */
@@ -92,6 +100,9 @@ public class ScriptedPaymentGateway implements PaymentGateway {
 				Thread.currentThread().interrupt();
 				throw new IllegalStateException(e);
 			}
+		}
+		if (crashingUsers.contains(userId)) {
+			throw new IllegalStateException("payment gateway crashed (scripted by test)");
 		}
 		if (decliningUsers.contains(userId)) {
 			return new PaymentResult.Declined("declined by test");

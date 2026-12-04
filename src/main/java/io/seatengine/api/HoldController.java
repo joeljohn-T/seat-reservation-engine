@@ -3,7 +3,10 @@ package io.seatengine.api;
 import io.seatengine.domain.Hold;
 import io.seatengine.domain.HoldStatus;
 import io.seatengine.domain.HoldSnapshot;
+import io.seatengine.api.filter.IdempotencyFilter;
 import io.seatengine.service.HoldService;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.enums.ParameterIn;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -31,7 +34,9 @@ import java.util.UUID;
 @RequestMapping("/api/v1")
 public class HoldController {
 
-	static final String USER_HEADER = "X-User-Id";
+	public static final String USER_HEADER = "X-User-Id";
+	static final String IDEMPOTENCY_KEY_DOC = "Unique per attempt (a UUID). Retrying with the same key returns the "
+			+ "stored response instead of running the request again.";
 
 	public record CreateHoldRequest(@NotNull List<String> seatIds) {
 	}
@@ -51,7 +56,13 @@ public class HoldController {
 		this.holdService = holdService;
 	}
 
+	/**
+	 * Holds all the seats or none. 201 with the hold; 409 if a seat is taken; 429 if the user is
+	 * over their rate limit. The Idempotency-Key header is enforced by
+	 * {@link io.seatengine.api.filter.IdempotencyFilter}; it is declared here for the API docs.
+	 */
 	@PostMapping("/events/{eventId}/holds")
+	@Parameter(in = ParameterIn.HEADER, name = IdempotencyFilter.HEADER, required = true, description = IDEMPOTENCY_KEY_DOC)
 	public ResponseEntity<HoldResponse> create(@PathVariable UUID eventId,
 			@RequestHeader(USER_HEADER) @NotBlank @Size(max = 100) String userId,
 			@Valid @RequestBody CreateHoldRequest request) {

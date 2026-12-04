@@ -24,6 +24,8 @@ import java.time.Duration;
  *                        (Postgres {@code lock_timeout}), so blocked requests can't pile up
  * @param payment         behaviour of the mock payment gateway
  * @param expiry          the background sweeper that expires holds
+ * @param idempotency     the Idempotency-Key handling of POST holds and POST confirm
+ * @param rateLimit       the per-user token bucket in front of POST holds
  */
 @Validated
 @ConfigurationProperties("reservation")
@@ -33,7 +35,9 @@ public record ReservationProperties(
 		@Min(1) @Max(100) int maxSeatsPerHold,
 		@NotNull Duration lockTimeout,
 		@NotNull @Valid Payment payment,
-		@NotNull @Valid Expiry expiry) {
+		@NotNull @Valid Expiry expiry,
+		@NotNull @Valid Idempotency idempotency,
+		@NotNull @Valid RateLimit rateLimit) {
 
 	/**
 	 * @param latency     how long each simulated charge takes
@@ -53,5 +57,32 @@ public record ReservationProperties(
 			boolean sweeperEnabled,
 			@NotNull Duration sweepInterval,
 			@Min(1) @Max(10_000) int batchSize) {
+	}
+
+	/**
+	 * @param keyTtl        how long a key and its stored response are kept; a retry after that runs again
+	 * @param waitTimeout   how long a duplicate request waits for the first one to finish before it
+	 *                      gets 409 IDEMPOTENCY_KEY_IN_PROGRESS
+	 * @param abandonAfter  a key still without a response after this long is treated as abandoned
+	 *                      (its request died, e.g. the instance crashed) and may be taken over.
+	 *                      Must be far longer than any real request can take.
+	 * @param purgeInterval how often expired keys are deleted
+	 */
+	public record Idempotency(
+			@NotNull Duration keyTtl,
+			@NotNull Duration waitTimeout,
+			@NotNull Duration abandonAfter,
+			@NotNull Duration purgeInterval) {
+	}
+
+	/**
+	 * @param holdsPerSecond tokens added to each user's bucket per second: the sustained rate of
+	 *                       hold requests one user may make
+	 * @param holdBurst      bucket size: how many hold requests one user may make at once after
+	 *                       being idle
+	 */
+	public record RateLimit(
+			@DecimalMin("0.001") double holdsPerSecond,
+			@Min(1) int holdBurst) {
 	}
 }

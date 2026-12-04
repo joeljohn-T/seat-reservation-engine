@@ -82,6 +82,7 @@ class HoldApiIntegrationTest extends AbstractIntegrationTest {
 	@Test
 	void requiresUserIdHeader() {
 		client.post().uri("/api/v1/events/{id}/holds", eventId)
+				.header("Idempotency-Key", newKey())
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(Map.of("seatIds", List.of("R0-1")))
 				.exchange()
@@ -93,6 +94,7 @@ class HoldApiIntegrationTest extends AbstractIntegrationTest {
 	void unknownEventAndEventNotOnSale() {
 		client.post().uri("/api/v1/events/{id}/holds", UUID.randomUUID())
 				.header("X-User-Id", "alice")
+				.header("Idempotency-Key", newKey())
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(Map.of("seatIds", List.of("R0-1")))
 				.exchange()
@@ -102,6 +104,7 @@ class HoldApiIntegrationTest extends AbstractIntegrationTest {
 		UUID scheduled = createScheduledEvent();
 		client.post().uri("/api/v1/events/{id}/holds", scheduled)
 				.header("X-User-Id", "alice")
+				.header("Idempotency-Key", newKey())
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(Map.of("seatIds", List.of("R0-1")))
 				.exchange()
@@ -198,6 +201,7 @@ class HoldApiIntegrationTest extends AbstractIntegrationTest {
 	private RestTestClient.ResponseSpec postHold(String userId, List<String> seatIds) {
 		return client.post().uri("/api/v1/events/{id}/holds", eventId)
 				.header("X-User-Id", userId)
+				.header("Idempotency-Key", newKey())
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(Map.of("seatIds", seatIds))
 				.exchange();

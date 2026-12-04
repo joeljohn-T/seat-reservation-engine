@@ -45,3 +45,14 @@ reservation:
     sweeper-enabled: true
     sweep-interval: 5s
     batch-size: 500
+  idempotency:
+    # POST holds and POST confirm need an Idempotency-Key header; a retry with the same key
+    # gets the stored response instead of running again.
+    key-ttl: 24h
+    wait-timeout: 10s
+    abandon-after: 60s
+    purge-interval: 1h
+  rate-limit:
+    # Token bucket per user on POST holds: a steady 5 requests/second, bursts of up to 10.
+    holds-per-second: 5
+    hold-burst: 10

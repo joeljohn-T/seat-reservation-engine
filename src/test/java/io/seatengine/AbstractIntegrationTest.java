@@ -31,11 +31,18 @@ import java.util.UUID;
  * size is small (25) so tests with a few dozen holds go through several batches. Payments go
  * through {@link io.seatengine.support.ScriptedPaymentGateway}.
  *
+ * <p>The per-user rate limit is set very high here, because tests reuse user ids and send
+ * requests much faster than 5 per second. {@code RateLimitApiIntegrationTest} is the one class
+ * that needs the real limit; it runs in its own context. The idempotency wait timeout is short
+ * (3s) so the test for it doesn't take long.
+ *
  * <p>Tests don't clean the database between runs: each test creates its own venue and event
  * with fresh UUIDs, so tests can't see each other's data.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-		properties = {"reservation.expiry.sweeper-enabled=false", "reservation.expiry.batch-size=25"})
+		properties = {"reservation.expiry.sweeper-enabled=false", "reservation.expiry.batch-size=25",
+				"reservation.rate-limit.holds-per-second=1000", "reservation.rate-limit.hold-burst=1000",
+				"reservation.idempotency.wait-timeout=3s"})
 @AutoConfigureRestTestClient
 @Import({TestcontainersConfiguration.class, TestPaymentConfiguration.class})
 public abstract class AbstractIntegrationTest {
@@ -80,10 +87,16 @@ public abstract class AbstractIntegrationTest {
 				.returnResult().getResponseBody();
 	}
 
-	/** Holds seats through the API and returns the new hold's id. */
+	/** A fresh Idempotency-Key, i.e. a new attempt rather than a retry. */
+	protected static String newKey() {
+		return UUID.randomUUID().toString();
+	}
+
+	/** Holds seats through the API (with a fresh Idempotency-Key) and returns the new hold's id. */
 	protected UUID holdSeats(UUID eventId, String userId, String... seatIds) {
 		return client.post().uri("/api/v1/events/{id}/holds", eventId)
 				.header("X-User-Id", userId)
+				.header("Idempotency-Key", newKey())
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(Map.of("seatIds", List.of(seatIds)))
 				.exchange()
@@ -92,10 +105,16 @@ public abstract class AbstractIntegrationTest {
 				.returnResult().getResponseBody().id();
 	}
 
-	/** Calls the confirm endpoint; the caller checks the response. */
+	/** Calls the confirm endpoint with a fresh Idempotency-Key; the caller checks the response. */
 	protected RestTestClient.ResponseSpec confirm(UUID holdId, String userId) {
+		return confirm(holdId, userId, newKey());
+	}
+
+	/** Calls the confirm endpoint with the given Idempotency-Key; the caller checks the response. */
+	protected RestTestClient.ResponseSpec confirm(UUID holdId, String userId, String idempotencyKey) {
 		return client.post().uri("/api/v1/holds/{id}/confirm", holdId)
 				.header("X-User-Id", userId)
+				.header("Idempotency-Key", idempotencyKey)
 				.exchange();
 	}
 

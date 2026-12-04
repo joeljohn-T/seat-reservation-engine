@@ -20,6 +20,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -43,7 +44,17 @@ public class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.valueOf(code.httpStatus()), ex.getMessage());
 		problem.setProperty(CODE, code.name());
 		ex.properties().forEach(problem::setProperty);
-		return ResponseEntity.status(code.httpStatus()).body(problem);
+		ResponseEntity.BodyBuilder response = ResponseEntity.status(code.httpStatus());
+		if (ex.retryAfter() != null) {
+			response.header(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds(ex.retryAfter())));
+		}
+		return response.body(problem);
+	}
+
+	/** Retry-After takes whole seconds; round up, so the client never retries too early, and never send 0. */
+	static long retryAfterSeconds(Duration wait) {
+		long millis = Math.max(wait.toMillis(), 1);
+		return (millis + 999) / 1000;
 	}
 
 	/**
