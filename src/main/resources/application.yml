@@ -12,6 +12,14 @@ spring:
     redis:
       host: localhost
       port: 6379
+  flyway:
+    # db/guard holds the partial unique index that blocks double bookings. It is a separate
+    # location only so the deliberately broken "naive" demo schema can leave it out.
+    locations: classpath:db/migration,classpath:db/guard
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
 
 management:
   endpoints:
