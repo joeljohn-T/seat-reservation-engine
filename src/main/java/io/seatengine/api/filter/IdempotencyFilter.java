@@ -81,7 +81,12 @@ public class IdempotencyFilter extends OncePerRequestFilter {
 			validate(key);
 			String hash = RequestFingerprint.of(request.getMethod(), FilterSupport.path(request), cachedRequest.body());
 			claim = idempotency.claim(userId, key, hash);
-		} catch (ReservationException e) {
+		} catch (RuntimeException e) {
+			// Our own rejections (400/409/422), but also infrastructure failures: when the
+			// connection pool is exhausted, the claim's INSERT throws CannotGetJdbcConnectionException.
+			// Letting that escape the filter gave a bare servlet 500; the shared handler answers
+			// 503 CONTENTION with Retry-After, like the same failure anywhere else. Nothing ran, so
+			// a retry with the same key is safe.
 			FilterSupport.reject(exceptionResolver, request, response, e);
 			return;
 		}

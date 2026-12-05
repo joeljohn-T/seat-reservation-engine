@@ -1,0 +1,41 @@
+ Container seat-engine-k6-run-00cc641ea075 Creating 
+ Container seat-engine-k6-run-00cc641ea075 Created 
+
+=== expiry_churn.r2 (redis) ===
+{
+  "scenario": "expiry_churn",
+  "strategy": "redis",
+  "finishedAt": "2026-12-05T09:20:01.946Z",
+  "windowSeconds": 120.01,
+  "requests": 24001,
+  "requestsPerSecond": 200,
+  "errorRate": 0,
+  "conflictRate": 0.4488,
+  "latencyMs": {
+    "hold": {
+      "count": 24001,
+      "p50": 22.98,
+      "p95": 38.3,
+      "p99": 82.53,
+      "max": 281.43
+    }
+  },
+  "counts": {
+    "holds_ok": 13230,
+    "holds_conflict": 10771,
+    "seats_granted": 30378,
+    "confirms_ok": 0,
+    "errors": 0,
+    "http_reqs": 24004
+  },
+  "errorsByStatus": {},
+  "targetHoldsPerSecond": 200,
+  "seconds": 120,
+  "holdTtlSeconds": 10,
+  "eventSeats": 10000,
+  "heldAfterWait": 0,
+  "availableAfterWait": 10000,
+  "droppedIterations": 0,
+  "run": 2
+}
+k6 exit code: 0

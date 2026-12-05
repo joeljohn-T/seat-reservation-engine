@@ -1,0 +1,1 @@
+{"double_bookings" : 0, "double_holds" : 0, "total_violations" : 0, "violations_by_type" : {}, "holds_by_status" : { "EXPIRED" : 13230, "CONFIRMED" : 964, "RELEASED" : 964 }, "confirmed_bookings" : 964, "booked_seats" : 964, "seats_claimed_by_more_than_one_hold" : 8892, "users_with_more_than_one_hold_per_event" : 0}

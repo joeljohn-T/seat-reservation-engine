@@ -1,0 +1,51 @@
+ Container seat-engine-k6-run-3058fe9bd54a Creating 
+ Container seat-engine-k6-run-3058fe9bd54a Created 
+
+=== idempotency_storm.r3 (naive) ===
+{
+  "scenario": "idempotency_storm",
+  "strategy": "naive",
+  "finishedAt": "2026-12-05T09:26:41.906Z",
+  "windowSeconds": 3.88,
+  "requests": 4000,
+  "requestsPerSecond": 1032.3,
+  "errorRate": 0,
+  "conflictRate": 0,
+  "latencyMs": {
+    "hold": {
+      "count": 1800,
+      "p50": 742.31,
+      "p95": 2065.99,
+      "p99": 2579.23,
+      "max": 3300.25
+    },
+    "confirm": {
+      "count": 2200,
+      "p50": 789.4,
+      "p95": 1699.38,
+      "p99": 2005.32,
+      "max": 2367.01
+    }
+  },
+  "counts": {
+    "holds_ok": 200,
+    "holds_conflict": 0,
+    "seats_granted": 800,
+    "confirms_ok": 200,
+    "errors": 0,
+    "http_reqs": 4002
+  },
+  "errorsByStatus": {},
+  "users": 200,
+  "copiesPerKey": {
+    "hold": 9,
+    "confirm": 11
+  },
+  "keysTested": 400,
+  "duplicateExecutions": 0,
+  "mismatchedBodies": 0,
+  "replayedResponses": 3600,
+  "inProgress409": 0,
+  "run": 3
+}
+k6 exit code: 0

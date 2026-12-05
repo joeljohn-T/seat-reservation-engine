@@ -1,0 +1,32 @@
+--- violations by type (no rows = consistent) ---
+         violation         | seats 
+---------------------------+-------
+ ACTIVE_HOLD_SEAT_NOT_HELD |    12
+ DOUBLE_HOLD               |     2
+(2 rows)
+
+--- headline numbers ---
+ double_bookings | double_holds | total_violations 
+-----------------+--------------+------------------
+               0 |            2 |               14
+(1 row)
+
+--- first 20 violations ---
+         violation         |               event_id               | seat_id |                  detail                   
+---------------------------+--------------------------------------+---------+-------------------------------------------
+ ACTIVE_HOLD_SEAT_NOT_HELD | 12c142de-41d1-4586-8608-65048097cdb0 | R10-2   | hold 1ee1f53d-7815-4778-ba2a-b317d4f1187f
+ ACTIVE_HOLD_SEAT_NOT_HELD | 12c142de-41d1-4586-8608-65048097cdb0 | R10-3   | hold 1ee1f53d-7815-4778-ba2a-b317d4f1187f
+ ACTIVE_HOLD_SEAT_NOT_HELD | 12c142de-41d1-4586-8608-65048097cdb0 | R10-4   | hold 1ee1f53d-7815-4778-ba2a-b317d4f1187f
+ ACTIVE_HOLD_SEAT_NOT_HELD | 12c142de-41d1-4586-8608-65048097cdb0 | R1-5    | hold 0196d4f5-20fd-443d-9833-4e331db51b6c
+ ACTIVE_HOLD_SEAT_NOT_HELD | 12c142de-41d1-4586-8608-65048097cdb0 | R2-4    | hold 5c2f7cb6-946b-496e-b1df-71309ab4bfd0
+ ACTIVE_HOLD_SEAT_NOT_HELD | 12c142de-41d1-4586-8608-65048097cdb0 | R3-3    | hold 03254999-391d-4791-901c-783ad389baf4
+ ACTIVE_HOLD_SEAT_NOT_HELD | 12c142de-41d1-4586-8608-65048097cdb0 | R4-3    | hold de140131-cf03-4c12-99d1-abff8b5fcbfa
+ ACTIVE_HOLD_SEAT_NOT_HELD | 12c142de-41d1-4586-8608-65048097cdb0 | R6-4    | hold d25ee622-228c-431c-9480-36180e019d47
+ ACTIVE_HOLD_SEAT_NOT_HELD | 12c142de-41d1-4586-8608-65048097cdb0 | R9-4    | hold 10ee4473-a680-4e0a-9efd-2a96dc1d5724
+ ACTIVE_HOLD_SEAT_NOT_HELD | 12c142de-41d1-4586-8608-65048097cdb0 | R9-5    | hold 10ee4473-a680-4e0a-9efd-2a96dc1d5724
+ ACTIVE_HOLD_SEAT_NOT_HELD | 12c142de-41d1-4586-8608-65048097cdb0 | R9-5    | hold 86892faa-024e-454c-a473-5913758a83b5
+ ACTIVE_HOLD_SEAT_NOT_HELD | 12c142de-41d1-4586-8608-65048097cdb0 | R9-6    | hold 9b1530c2-e908-4d8f-b6be-5054de67da09
+ DOUBLE_HOLD               | 12c142de-41d1-4586-8608-65048097cdb0 | R9-5    | 2 active holds
+ DOUBLE_HOLD               | 12c142de-41d1-4586-8608-65048097cdb0 | R9-6    | 2 active holds
+(14 rows)
+

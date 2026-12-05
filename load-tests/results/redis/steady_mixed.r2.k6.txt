@@ -1,0 +1,156 @@
+ Container seat-engine-k6-run-11137886659c Creating 
+ Container seat-engine-k6-run-11137886659c Created 
+
+=== steady_mixed.r2 (redis) ===
+{
+  "scenario": "steady_mixed",
+  "strategy": "redis",
+  "finishedAt": "2026-12-05T09:24:53.288Z",
+  "windowSeconds": 241.31,
+  "requests": 219805,
+  "requestsPerSecond": 910.9,
+  "errorRate": 0.0007,
+  "conflictRate": 0.2309,
+  "latencyMs": {
+    "hold": {
+      "count": 33420,
+      "p50": 299.11,
+      "p95": 2429.82,
+      "p99": 3776.41,
+      "max": 7560.04
+    },
+    "confirm": {
+      "count": 8502,
+      "p50": 272.7,
+      "p95": 2359.94,
+      "p99": 3658.62,
+      "max": 6349.91
+    },
+    "seatmap": {
+      "count": 177883,
+      "p50": 31.97,
+      "p95": 598,
+      "p99": 1357.19,
+      "max": 3899.69
+    }
+  },
+  "counts": {
+    "holds_ok": 25676,
+    "holds_conflict": 7708,
+    "seats_granted": 61906,
+    "confirms_ok": 8497,
+    "errors": 143,
+    "http_reqs": 219906
+  },
+  "errorsByStatus": {
+    "503": 143
+  },
+  "stepSeconds": 30,
+  "events": 100,
+  "p95LimitMs": 200,
+  "steps": [
+    {
+      "targetPerSecond": 300,
+      "achievedPerSecond": 300,
+      "requestsPerSecond": 315.1,
+      "droppedIterations": 0,
+      "p50": 5.81,
+      "p95": 36.11,
+      "p99": 130.8,
+      "errorRate": 0,
+      "conflictRate": 0.0248,
+      "holdP95": 31.48,
+      "confirmP95": 141.47,
+      "seatMapP95": 11.14
+    },
+    {
+      "targetPerSecond": 600,
+      "achievedPerSecond": 600.03,
+      "requestsPerSecond": 630.17,
+      "droppedIterations": 0,
+      "p50": 6.61,
+      "p95": 63.72,
+      "p99": 137.42,
+      "errorRate": 0,
+      "conflictRate": 0.0651,
+      "holdP95": 43.42,
+      "confirmP95": 156.98,
+      "seatMapP95": 14.92
+    },
+    {
+      "targetPerSecond": 900,
+      "achievedPerSecond": 900.03,
+      "requestsPerSecond": 940.4,
+      "droppedIterations": 0,
+      "p50": 10.32,
+      "p95": 123.97,
+      "p99": 170.25,
+      "errorRate": 0,
+      "conflictRate": 0.1268,
+      "holdP95": 117.28,
+      "confirmP95": 209.51,
+      "seatMapP95": 42.9
+    },
+    {
+      "targetPerSecond": 1100,
+      "achievedPerSecond": 1100.03,
+      "requestsPerSecond": 1147.23,
+      "droppedIterations": 0,
+      "p50": 20.3,
+      "p95": 152.81,
+      "p99": 263.69,
+      "errorRate": 0,
+      "conflictRate": 0.1747,
+      "holdP95": 225.79,
+      "confirmP95": 322.14,
+      "seatMapP95": 70.67
+    },
+    {
+      "targetPerSecond": 1300,
+      "achievedPerSecond": 1290.6,
+      "requestsPerSecond": 1340.63,
+      "droppedIterations": 283,
+      "p50": 63.13,
+      "p95": 579.8,
+      "p99": 924.25,
+      "errorRate": 0,
+      "conflictRate": 0.2549,
+      "holdP95": 908.7,
+      "confirmP95": 980.63,
+      "seatMapP95": 255.53
+    },
+    {
+      "targetPerSecond": 1500,
+      "achievedPerSecond": 1418.33,
+      "requestsPerSecond": 1470.97,
+      "droppedIterations": 2451,
+      "p50": 104.97,
+      "p95": 1363.25,
+      "p99": 1960.43,
+      "errorRate": 0,
+      "conflictRate": 0.3021,
+      "holdP95": 1944.02,
+      "confirmP95": 2096.12,
+      "seatMapP95": 662.69
+    },
+    {
+      "targetPerSecond": 1700,
+      "achievedPerSecond": 1434.4,
+      "requestsPerSecond": 1482.33,
+      "droppedIterations": 7966,
+      "p50": 166.28,
+      "p95": 2401.66,
+      "p99": 3690.73,
+      "errorRate": 0.0032,
+      "conflictRate": 0.3621,
+      "holdP95": 3752.87,
+      "confirmP95": 3830.03,
+      "seatMapP95": 1308.33
+    }
+  ],
+  "maxRateWithinSlo": 1100,
+  "maxRequestsPerSecondWithinSlo": 1147.23,
+  "run": 2
+}
+time="2026-12-05T09:24:53Z" level=error msg="thresholds on metrics 'http_req_duration{scenario:step_1300}, http_req_duration{scenario:step_1500}, http_req_duration{scenario:step_1700}' have been crossed"
+k6 exit code: 99

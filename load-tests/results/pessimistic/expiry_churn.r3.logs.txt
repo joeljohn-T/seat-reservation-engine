@@ -1,0 +1,5 @@
+    67  WARN   ProblemDetailsHandler | No database connection available: Failed to obtain JDBC Connection
+    11  WARN   ProblemDetailsHandler | No database connection available: Could not open JDBC Connection for transaction
+     9  ERROR  IdempotencyService | Could not store the response for Idempotency-Key <uuid> of user <id> | CannotGetJdbcConnectionException: Failed to obtain JDBC Connection
+     1  WARN   SpringDocAppInitializer | SpringDoc /v3/api-docs endpoint is enabled by default. To disable it in production, set the property 'springdoc.api-docs.enabled=false'
+     1  WARN   SpringDocAppInitializer | SpringDoc /swagger-ui.html endpoint is enabled by default. To disable it in production, set the property 'springdoc.swagger-ui.enabled=false'

@@ -1,0 +1,40 @@
+{
+  "scenario": "thundering_herd",
+  "strategy": "optimistic",
+  "finishedAt": "2026-12-05T09:44:59.693Z",
+  "windowSeconds": 3.6,
+  "requests": 2055,
+  "requestsPerSecond": 570.5,
+  "errorRate": 0,
+  "conflictRate": 0.9725,
+  "latencyMs": {
+    "hold": {
+      "count": 2000,
+      "p50": 2347.98,
+      "p95": 3219.51,
+      "p99": 3299.35,
+      "max": 3356.4
+    },
+    "confirm": {
+      "count": 55,
+      "p50": 1715.49,
+      "p95": 2691.6,
+      "p99": 2996.38,
+      "max": 3005.64
+    }
+  },
+  "counts": {
+    "holds_ok": 55,
+    "holds_conflict": 1945,
+    "seats_granted": 99,
+    "confirms_ok": 55,
+    "errors": 0,
+    "http_reqs": 2057
+  },
+  "errorsByStatus": {},
+  "vus": 2000,
+  "eventId": "623e179b-96ba-4d22-b699-8620b74f7a0a",
+  "eventSeats": 100,
+  "seatsGrantedOverCapacity": 0,
+  "run": 3
+}

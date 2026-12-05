@@ -1,0 +1,41 @@
+ Container seat-engine-k6-run-3cc56211be1b Creating 
+ Container seat-engine-k6-run-3cc56211be1b Created 
+
+=== expiry_churn.r1 (naive) ===
+{
+  "scenario": "expiry_churn",
+  "strategy": "naive",
+  "finishedAt": "2026-12-05T08:09:57.641Z",
+  "windowSeconds": 120.01,
+  "requests": 24001,
+  "requestsPerSecond": 200,
+  "errorRate": 0,
+  "conflictRate": 0.4503,
+  "latencyMs": {
+    "hold": {
+      "count": 24001,
+      "p50": 24.81,
+      "p95": 41.45,
+      "p99": 52.86,
+      "max": 145.5
+    }
+  },
+  "counts": {
+    "holds_ok": 13193,
+    "holds_conflict": 10808,
+    "seats_granted": 30186,
+    "confirms_ok": 0,
+    "errors": 0,
+    "http_reqs": 24004
+  },
+  "errorsByStatus": {},
+  "targetHoldsPerSecond": 200,
+  "seconds": 120,
+  "holdTtlSeconds": 10,
+  "eventSeats": 10000,
+  "heldAfterWait": 0,
+  "availableAfterWait": 10000,
+  "droppedIterations": 0,
+  "run": 1
+}
+k6 exit code: 0

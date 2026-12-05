@@ -33,3 +33,14 @@ Requires JDK 21 and a running Docker engine (Testcontainers starts real Postgres
 ```bash
 ./mvnw verify
 ```
+
+## Load tests
+
+k6 scripts live in [`load-tests/`](load-tests/) and run in Docker (no local k6 needed). One scenario against the running stack:
+
+```bash
+docker compose up -d --build
+docker compose --profile loadtest run --rm --no-deps -e STRATEGY=optimistic k6 run /scripts/thundering_herd.js
+```
+
+`load-tests/run-benchmarks.sh` runs every scenario against every strategy on a clean database and checks the invariants after each run. Results and analysis are in [BENCHMARKS.md](BENCHMARKS.md).

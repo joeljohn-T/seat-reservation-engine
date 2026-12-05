@@ -1,0 +1,16 @@
+bookings_confirmed_total{application="seat-reservation-engine",strategy="redis"} 1180.0
+hikaricp_connections_acquire_seconds_count{application="seat-reservation-engine",pool="seat-engine"} 32256
+hikaricp_connections_acquire_seconds_sum{application="seat-reservation-engine",pool="seat-engine"} 1977.329776868
+hikaricp_connections_acquire_seconds_max{application="seat-reservation-engine",pool="seat-engine"} 1.331758168
+hikaricp_connections_max{application="seat-reservation-engine",pool="seat-engine"} 16.0
+hikaricp_connections_timeout_total{application="seat-reservation-engine",pool="seat-engine"} 0.0
+hikaricp_connections_usage_seconds_count{application="seat-reservation-engine",pool="seat-engine"} 32256
+hikaricp_connections_usage_seconds_sum{application="seat-reservation-engine",pool="seat-engine"} 132.744
+hikaricp_connections_usage_seconds_max{application="seat-reservation-engine",pool="seat-engine"} 0.089
+hold_latency_seconds_count{application="seat-reservation-engine",outcome="held",strategy="redis"} 2159
+hold_latency_seconds_sum{application="seat-reservation-engine",outcome="held",strategy="redis"} 85.943262655
+holds_attempted_total{application="seat-reservation-engine",strategy="redis"} 2159.0
+holds_expired_total{application="seat-reservation-engine"} 0.0
+holds_succeeded_total{application="seat-reservation-engine",strategy="redis"} 2159.0
+seatmap_cache_requests_total{application="seat-reservation-engine",result="hit"} 1873.0
+seatmap_cache_requests_total{application="seat-reservation-engine",result="miss"} 86.0

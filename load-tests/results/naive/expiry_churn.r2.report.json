@@ -1,0 +1,36 @@
+{
+  "scenario": "expiry_churn",
+  "strategy": "naive",
+  "finishedAt": "2026-12-05T08:50:14.249Z",
+  "windowSeconds": 120.02,
+  "requests": 23948,
+  "requestsPerSecond": 199.5,
+  "errorRate": 0,
+  "conflictRate": 0.4478,
+  "latencyMs": {
+    "hold": {
+      "count": 23948,
+      "p50": 25.95,
+      "p95": 49,
+      "p99": 200.16,
+      "max": 1375.3
+    }
+  },
+  "counts": {
+    "holds_ok": 13224,
+    "holds_conflict": 10724,
+    "seats_granted": 30298,
+    "confirms_ok": 0,
+    "errors": 0,
+    "http_reqs": 23951
+  },
+  "errorsByStatus": {},
+  "targetHoldsPerSecond": 200,
+  "seconds": 120,
+  "holdTtlSeconds": 10,
+  "eventSeats": 10000,
+  "heldAfterWait": 0,
+  "availableAfterWait": 10000,
+  "droppedIterations": 53,
+  "run": 2
+}

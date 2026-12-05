@@ -1,0 +1,41 @@
+ Container seat-engine-k6-run-1b5e0d2dad9b Creating 
+ Container seat-engine-k6-run-1b5e0d2dad9b Created 
+
+=== expiry_churn.r1 (pessimistic) ===
+{
+  "scenario": "expiry_churn",
+  "strategy": "pessimistic",
+  "finishedAt": "2026-12-05T08:19:37.978Z",
+  "windowSeconds": 120.03,
+  "requests": 24001,
+  "requestsPerSecond": 200,
+  "errorRate": 0,
+  "conflictRate": 0.4521,
+  "latencyMs": {
+    "hold": {
+      "count": 24001,
+      "p50": 22.21,
+      "p95": 29.43,
+      "p99": 33.86,
+      "max": 65.3
+    }
+  },
+  "counts": {
+    "holds_ok": 13150,
+    "holds_conflict": 10851,
+    "seats_granted": 30170,
+    "confirms_ok": 0,
+    "errors": 0,
+    "http_reqs": 24004
+  },
+  "errorsByStatus": {},
+  "targetHoldsPerSecond": 200,
+  "seconds": 120,
+  "holdTtlSeconds": 10,
+  "eventSeats": 10000,
+  "heldAfterWait": 0,
+  "availableAfterWait": 10000,
+  "droppedIterations": 0,
+  "run": 1
+}
+k6 exit code: 0

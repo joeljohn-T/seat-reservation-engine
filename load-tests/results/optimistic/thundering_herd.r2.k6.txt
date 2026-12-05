@@ -1,0 +1,47 @@
+ Container seat-engine-k6-run-f568df29693b Creating 
+ Container seat-engine-k6-run-f568df29693b Created 
+
+=== thundering_herd.r2 (optimistic) ===
+{
+  "scenario": "thundering_herd",
+  "strategy": "optimistic",
+  "finishedAt": "2026-12-05T09:06:08.712Z",
+  "windowSeconds": 5.42,
+  "requests": 2063,
+  "requestsPerSecond": 380.6,
+  "errorRate": 0.0717,
+  "conflictRate": 0.966,
+  "latencyMs": {
+    "hold": {
+      "count": 2000,
+      "p50": 3858.09,
+      "p95": 4890.24,
+      "p99": 5015.57,
+      "max": 5094.44
+    },
+    "confirm": {
+      "count": 63,
+      "p50": 2238.7,
+      "p95": 3959.85,
+      "p99": 4296.26,
+      "max": 4471.59
+    }
+  },
+  "counts": {
+    "holds_ok": 63,
+    "holds_conflict": 1792,
+    "seats_granted": 99,
+    "confirms_ok": 60,
+    "errors": 148,
+    "http_reqs": 2065
+  },
+  "errorsByStatus": {
+    "503": 148
+  },
+  "vus": 2000,
+  "eventId": "67e63404-1bb4-4fa7-9221-9ed4009f2a79",
+  "eventSeats": 100,
+  "seatsGrantedOverCapacity": 0,
+  "run": 2
+}
+k6 exit code: 0

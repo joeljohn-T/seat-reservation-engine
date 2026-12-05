@@ -1,0 +1,20 @@
+--- violations by type (no rows = consistent) ---
+         violation         | seats 
+---------------------------+-------
+ ACTIVE_HOLD_SEAT_NOT_HELD |     1
+ DOUBLE_HOLD               |     1
+(2 rows)
+
+--- headline numbers ---
+ double_bookings | double_holds | total_violations 
+-----------------+--------------+------------------
+               0 |            1 |                2
+(1 row)
+
+--- first 20 violations ---
+         violation         |               event_id               | seat_id |                  detail                   
+---------------------------+--------------------------------------+---------+-------------------------------------------
+ ACTIVE_HOLD_SEAT_NOT_HELD | 3fef28b8-d22e-48bf-b471-cec7f6d6c103 | R9-5    | hold 083f4864-b475-473b-983c-8417743eabd4
+ DOUBLE_HOLD               | 3fef28b8-d22e-48bf-b471-cec7f6d6c103 | R9-5    | 2 active holds
+(2 rows)
+

@@ -1,0 +1,150 @@
+{
+  "scenario": "steady_mixed",
+  "strategy": "pessimistic",
+  "finishedAt": "2026-12-05T09:05:09.788Z",
+  "windowSeconds": 241.44,
+  "requests": 214800,
+  "requestsPerSecond": 889.6,
+  "errorRate": 0.0117,
+  "conflictRate": 0.2192,
+  "latencyMs": {
+    "hold": {
+      "count": 32803,
+      "p50": 529.19,
+      "p95": 3339.03,
+      "p99": 5124.87,
+      "max": 9198.31
+    },
+    "confirm": {
+      "count": 8421,
+      "p50": 581.24,
+      "p95": 3571.71,
+      "p99": 5252.45,
+      "max": 8912.17
+    },
+    "seatmap": {
+      "count": 173576,
+      "p50": 46.58,
+      "p95": 1203.88,
+      "p99": 2400.89,
+      "max": 5198.92
+    }
+  },
+  "counts": {
+    "holds_ok": 25312,
+    "holds_conflict": 7108,
+    "seats_granted": 61231,
+    "confirms_ok": 8338,
+    "errors": 2514,
+    "http_reqs": 214901
+  },
+  "errorsByStatus": {
+    "503": 2514
+  },
+  "stepSeconds": 30,
+  "events": 100,
+  "p95LimitMs": 200,
+  "steps": [
+    {
+      "targetPerSecond": 300,
+      "achievedPerSecond": 300,
+      "requestsPerSecond": 315.57,
+      "droppedIterations": 0,
+      "p50": 6.54,
+      "p95": 71.46,
+      "p99": 134.01,
+      "errorRate": 0,
+      "conflictRate": 0.0248,
+      "holdP95": 36.22,
+      "confirmP95": 144.22,
+      "seatMapP95": 13.44
+    },
+    {
+      "targetPerSecond": 600,
+      "achievedPerSecond": 600.03,
+      "requestsPerSecond": 629.57,
+      "droppedIterations": 0,
+      "p50": 8.43,
+      "p95": 85.31,
+      "p99": 145.67,
+      "errorRate": 0,
+      "conflictRate": 0.0727,
+      "holdP95": 56.54,
+      "confirmP95": 165.75,
+      "seatMapP95": 21.75
+    },
+    {
+      "targetPerSecond": 900,
+      "achievedPerSecond": 889.67,
+      "requestsPerSecond": 929.7,
+      "droppedIterations": 313,
+      "p50": 43.2,
+      "p95": 411.65,
+      "p99": 768.31,
+      "errorRate": 0,
+      "conflictRate": 0.1174,
+      "holdP95": 686.57,
+      "confirmP95": 871.06,
+      "seatMapP95": 241.05
+    },
+    {
+      "targetPerSecond": 1100,
+      "achievedPerSecond": 1098.43,
+      "requestsPerSecond": 1146.1,
+      "droppedIterations": 15,
+      "p50": 53.07,
+      "p95": 382.86,
+      "p99": 687.98,
+      "errorRate": 0,
+      "conflictRate": 0.1809,
+      "holdP95": 641.3,
+      "confirmP95": 787.65,
+      "seatMapP95": 186.62
+    },
+    {
+      "targetPerSecond": 1300,
+      "achievedPerSecond": 1245.77,
+      "requestsPerSecond": 1296.77,
+      "droppedIterations": 1627,
+      "p50": 83.83,
+      "p95": 1192.19,
+      "p99": 1882.12,
+      "errorRate": 0,
+      "conflictRate": 0.2352,
+      "holdP95": 1780.93,
+      "confirmP95": 2005.67,
+      "seatMapP95": 700.26
+    },
+    {
+      "targetPerSecond": 1500,
+      "achievedPerSecond": 1302.4,
+      "requestsPerSecond": 1351.4,
+      "droppedIterations": 5928,
+      "p50": 149.38,
+      "p95": 2153.61,
+      "p99": 3378.33,
+      "errorRate": 0.0027,
+      "conflictRate": 0.2951,
+      "holdP95": 3237.11,
+      "confirmP95": 3588.98,
+      "seatMapP95": 1356.99
+    },
+    {
+      "targetPerSecond": 1700,
+      "achievedPerSecond": 1443,
+      "requestsPerSecond": 1490.9,
+      "droppedIterations": 7711,
+      "p50": 400.19,
+      "p95": 3276.46,
+      "p99": 5009.74,
+      "errorRate": 0.0537,
+      "conflictRate": 0.3354,
+      "holdP95": 4976.78,
+      "confirmP95": 5427.58,
+      "seatMapP95": 2233.38
+    }
+  ],
+  "maxRateWithinSlo": 600,
+  "maxRequestsPerSecondWithinSlo": 629.57,
+  "run": 2
+}

@@ -32,10 +32,12 @@ final class FilterSupport {
 	 * Answers the request with the Problem Details response for {@code error}. Filters run
 	 * before Spring MVC, so an exception thrown here would skip the {@code @RestControllerAdvice};
 	 * handing it to Spring's exception resolver instead runs the same handler that controllers
-	 * use, so errors from filters look exactly like every other error.
+	 * use, so errors from filters look exactly like every other error. That includes errors that
+	 * are not a {@link ReservationException}: for example, no free database connection becomes
+	 * 503 CONTENTION, exactly as it does in a controller.
 	 */
 	static void reject(HandlerExceptionResolver resolver, HttpServletRequest request, HttpServletResponse response,
-			ReservationException error) throws ServletException {
+			Exception error) throws ServletException {
 		if (resolver.resolveException(request, response, null, error) == null) {
 			throw new ServletException(error);
 		}

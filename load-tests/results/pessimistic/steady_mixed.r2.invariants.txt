@@ -1,0 +1,16 @@
+--- violations by type (no rows = consistent) ---
+ violation | seats 
+-----------+-------
+(0 rows)
+
+--- headline numbers ---
+ double_bookings | double_holds | total_violations 
+-----------------+--------------+------------------
+               0 |            0 |                0
+(1 row)
+
+--- first 20 violations ---
+ violation | event_id | seat_id | detail 
+-----------+----------+---------+--------
+(0 rows)
+

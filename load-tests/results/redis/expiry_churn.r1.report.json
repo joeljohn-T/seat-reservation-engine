@@ -1,0 +1,36 @@
+{
+  "scenario": "expiry_churn",
+  "strategy": "redis",
+  "finishedAt": "2026-12-05T08:39:35.466Z",
+  "windowSeconds": 120.04,
+  "requests": 24000,
+  "requestsPerSecond": 199.9,
+  "errorRate": 0,
+  "conflictRate": 0.4492,
+  "latencyMs": {
+    "hold": {
+      "count": 24000,
+      "p50": 24.31,
+      "p95": 35.67,
+      "p99": 45.43,
+      "max": 99.26
+    }
+  },
+  "counts": {
+    "holds_ok": 13219,
+    "holds_conflict": 10781,
+    "seats_granted": 30562,
+    "confirms_ok": 0,
+    "errors": 0,
+    "http_reqs": 24003
+  },
+  "errorsByStatus": {},
+  "targetHoldsPerSecond": 200,
+  "seconds": 120,
+  "holdTtlSeconds": 10,
+  "eventSeats": 10000,
+  "heldAfterWait": 0,
+  "availableAfterWait": 10000,
+  "droppedIterations": 0,
+  "run": 1
+}

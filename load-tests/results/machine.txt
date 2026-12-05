@@ -1,0 +1,9 @@
+date: 2026-12-05T08:05:07Z
+git commit: e608058 (+ uncommitted src changes)
+cpu: AMD Ryzen 7 5825U with Radeon Graphics         
+cpu cores/threads: 8/16
+ram (GB): 15.4
+os: Microsoft Windows 11 Pro 10.0.26300
+docker: 29.10.1 (Docker Desktop, kernel 6.18.58.1-microsoft-standard-WSL2)
+docker resources: 16 CPUs, 7983726592 bytes memory
+k6: k6 v2.4.0 (commit/dd9395906d, go1.27.3, linux/amd64)

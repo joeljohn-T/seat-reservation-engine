@@ -1,0 +1,9 @@
+     3  ERROR  ProblemDetailsHandler | Unhandled exception | IllegalStateException: hold <uuid> owns only 1 of its 2 seats
+     2  ERROR  ProblemDetailsHandler | Unhandled exception | IllegalStateException: hold <uuid> owns only 3 of its 4 seats
+     2  WARN   ProblemDetailsHandler | No database connection available: Failed to obtain JDBC Connection
+     1  WARN   SpringDocAppInitializer | SpringDoc /v3/api-docs endpoint is enabled by default. To disable it in production, set the property 'springdoc.api-docs.enabled=false'
+     1  WARN   SpringDocAppInitializer | SpringDoc /swagger-ui.html endpoint is enabled by default. To disable it in production, set the property 'springdoc.swagger-ui.enabled=false'
+     1  ERROR  ProblemDetailsHandler | Unhandled exception | IllegalStateException: hold <uuid> owns only 1 of its 4 seats
+     1  ERROR  ProblemDetailsHandler | Unhandled exception | IllegalStateException: hold <uuid> owns only 0 of its 1 seats
+     1  ERROR  ProblemDetailsHandler | Unhandled exception | IllegalStateException: hold <uuid> owns only 1 of its 3 seats
+     1  ERROR  ProblemDetailsHandler | Unhandled exception | IllegalStateException: hold <uuid> owns only 2 of its 3 seats

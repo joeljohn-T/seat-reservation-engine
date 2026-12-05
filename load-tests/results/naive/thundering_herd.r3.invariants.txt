@@ -1,0 +1,38 @@
+--- violations by type (no rows = consistent) ---
+         violation         | seats 
+---------------------------+-------
+ ACTIVE_HOLD_SEAT_NOT_HELD |    18
+ DOUBLE_HOLD               |     3
+(2 rows)
+
+--- headline numbers ---
+ double_bookings | double_holds | total_violations 
+-----------------+--------------+------------------
+               0 |            3 |               21
+(1 row)
+
+--- first 20 violations ---
+         violation         |               event_id               | seat_id |                  detail                   
+---------------------------+--------------------------------------+---------+-------------------------------------------
+ ACTIVE_HOLD_SEAT_NOT_HELD | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R10-6   | hold 7d241366-75c3-4298-a3a0-9144ea161d61
+ ACTIVE_HOLD_SEAT_NOT_HELD | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R10-7   | hold 7d241366-75c3-4298-a3a0-9144ea161d61
+ ACTIVE_HOLD_SEAT_NOT_HELD | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R10-8   | hold 7049f6c1-c694-48d5-9d2e-8b1be8165169
+ ACTIVE_HOLD_SEAT_NOT_HELD | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R1-2    | hold 5de4f3f2-09dc-47b7-bc28-7b8764fce02b
+ ACTIVE_HOLD_SEAT_NOT_HELD | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R1-3    | hold 5de4f3f2-09dc-47b7-bc28-7b8764fce02b
+ ACTIVE_HOLD_SEAT_NOT_HELD | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R1-4    | hold 5de4f3f2-09dc-47b7-bc28-7b8764fce02b
+ ACTIVE_HOLD_SEAT_NOT_HELD | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R1-5    | hold 5de4f3f2-09dc-47b7-bc28-7b8764fce02b
+ ACTIVE_HOLD_SEAT_NOT_HELD | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R1-7    | hold aa0d8bf3-d420-444c-a1b2-a3fbbaa720fd
+ ACTIVE_HOLD_SEAT_NOT_HELD | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R4-4    | hold 4b79aec6-937c-4fa5-b345-0386741e1548
+ ACTIVE_HOLD_SEAT_NOT_HELD | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R4-5    | hold 4280d0a9-4b65-473d-8ea8-cb54e3028384
+ ACTIVE_HOLD_SEAT_NOT_HELD | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R4-5    | hold 4b79aec6-937c-4fa5-b345-0386741e1548
+ ACTIVE_HOLD_SEAT_NOT_HELD | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R4-6    | hold 4b79aec6-937c-4fa5-b345-0386741e1548
+ ACTIVE_HOLD_SEAT_NOT_HELD | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R5-2    | hold 3bfc20eb-0dc7-49b4-ad0c-fd144f981501
+ ACTIVE_HOLD_SEAT_NOT_HELD | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R5-3    | hold 3bfc20eb-0dc7-49b4-ad0c-fd144f981501
+ ACTIVE_HOLD_SEAT_NOT_HELD | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R5-4    | hold 3bfc20eb-0dc7-49b4-ad0c-fd144f981501
+ ACTIVE_HOLD_SEAT_NOT_HELD | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R6-5    | hold 4d1aa5c2-374b-4f9b-8794-97830ec29c96
+ ACTIVE_HOLD_SEAT_NOT_HELD | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R6-6    | hold 4d1aa5c2-374b-4f9b-8794-97830ec29c96
+ ACTIVE_HOLD_SEAT_NOT_HELD | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R7-4    | hold b7a8a357-1472-4410-b5dc-01806c6d8fb5
+ DOUBLE_HOLD               | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R10-6   | 2 active holds
+ DOUBLE_HOLD               | 2b8967a1-350a-4cee-bcb4-a2b68bc53aa2 | R10-7   | 2 active holds
+(20 rows)
+

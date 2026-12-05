@@ -80,5 +80,20 @@ services:
     depends_on:
       - prometheus
 
+  # Load generator, only started on demand (the "loadtest" profile keeps it out of `docker compose up`):
+  #   docker compose --profile loadtest run --rm --no-deps -e STRATEGY=optimistic k6 run /scripts/thundering_herd.js
+  # --no-deps matters: without it, compose may recreate the app with default settings first.
+  # load-tests/run-benchmarks.sh runs every scenario against every strategy.
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: ["loadtest"]
+    environment:
+      BASE_URL: http://app:8080
+      STRATEGY: ${STRATEGY:-unknown}
+    volumes:
+      - ./load-tests:/scripts
+    depends_on:
+      - app
+
 volumes:
   pgdata:
