@@ -4,6 +4,7 @@ import io.seatengine.api.EventController.EventResponse;
 import io.seatengine.api.HoldController.HoldResponse;
 import io.seatengine.api.VenueController.VenueResponse;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
@@ -36,14 +37,23 @@ import java.util.UUID;
  * that needs the real limit; it runs in its own context. The idempotency wait timeout is short
  * (3s) so the test for it doesn't take long.
  *
+ * <p>Hikari's connection timeout is the default 30s instead of the app's 3s: the concurrency tests
+ * release 500 threads at once against a 16-connection pool and check correctness (exactly one
+ * winner), not load shedding, so a slow CI machine must not turn waits into 503s.
+ *
+ * <p>{@code @AutoConfigureMetrics} keeps the Prometheus registry and endpoint that Spring Boot
+ * otherwise replaces with a plain in-memory registry in tests, so the metrics tests see the
+ * same meters production exports.
+ *
  * <p>Tests don't clean the database between runs: each test creates its own venue and event
  * with fresh UUIDs, so tests can't see each other's data.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
 		properties = {"reservation.expiry.sweeper-enabled=false", "reservation.expiry.batch-size=25",
 				"reservation.rate-limit.holds-per-second=1000", "reservation.rate-limit.hold-burst=1000",
-				"reservation.idempotency.wait-timeout=3s"})
+				"reservation.idempotency.wait-timeout=3s", "spring.datasource.hikari.connection-timeout=30000"})
 @AutoConfigureRestTestClient
+@AutoConfigureMetrics
 @Import({TestcontainersConfiguration.class, TestPaymentConfiguration.class})
 public abstract class AbstractIntegrationTest {
 

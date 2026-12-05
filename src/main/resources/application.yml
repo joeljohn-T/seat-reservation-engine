@@ -4,18 +4,53 @@
 spring:
   application:
     name: seat-reservation-engine
+  threads:
+    virtual:
+      # Each request runs on a virtual thread: blocking on JDBC, Redis or the payment call
+      # parks a cheap virtual thread instead of tying up one of ~200 platform threads.
+      # The real concurrency limit is now the DB pool below, not the thread count.
+      enabled: true
+  lifecycle:
+    # Graceful shutdown: on SIGTERM, stop taking new requests and give running ones this long to finish.
+    timeout-per-shutdown-phase: 20s
   datasource:
     url: jdbc:postgresql://localhost:5432/seats
     username: seats
     password: seats
+    hikari:
+      pool-name: seat-engine
+      # 16 = about 2 x the 8 physical CPU cores the local Postgres runs on (the common
+      # "cores x 2 + disks" rule). Postgres does real work per connection (CPU, row locks), so
+      # more connections than it can run at once only add context switching and lock waits;
+      # extra requests wait in Hikari's queue instead, which is cheap with virtual threads.
+      # Override with SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE to benchmark other sizes.
+      maximum-pool-size: 16
+      # A fixed-size pool: no connections are opened in the middle of a traffic spike.
+      minimum-idle: 16
+      # The longest a request waits for a free connection before it fails with 503 CONTENTION.
+      # Short, so an overloaded service answers quickly instead of piling up waiting requests.
+      connection-timeout: 3000  # ms (Hikari takes plain milliseconds, not a duration)
   data:
     redis:
       host: localhost
       port: 6379
+      # Fail fast: every Redis use has a Postgres fallback, which only helps if we stop
+      # waiting for Redis quickly (Lettuce's default command timeout is 60s).
+      timeout: 1s
   flyway:
     # db/guard holds the partial unique index that blocks double bookings. It is a separate
     # location only so the deliberately broken "naive" demo schema can leave it out.
     locations: classpath:db/migration,classpath:db/guard
+
+server:
+  shutdown: graceful
+
+logging:
+  structured:
+    format:
+      # One JSON object per log line (Elastic Common Schema). MDC values such as requestId
+      # become fields of that object, so log tools can filter on them.
+      console: ecs
 
 springdoc:
   swagger-ui:
@@ -25,11 +60,19 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        # prometheus: the metrics scrape endpoint. Kept off the public internet in production (Phase 9).
+        include: health,info,prometheus
   endpoint:
     health:
       # Show the db and redis sub-checks so "UP" proves both dependencies are reachable.
       show-components: always
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        # Histogram buckets for HTTP latency, so Grafana can compute p95/p99 per endpoint.
+        http.server.requests: true
 
 reservation:
   # naive | pessimistic | optimistic | redis   (naive is deliberately broken; use the "naive" profile)
@@ -56,3 +99,7 @@ reservation:
     # Token bucket per user on POST holds: a steady 5 requests/second, bursts of up to 10.
     holds-per-second: 5
     hold-burst: 10
+  seat-map-cache:
+    # GET seat map is served from Redis for this long before it is rebuilt from Postgres.
+    # The map may be this stale; the hold path never reads it, so that never causes a double booking.
+    ttl: 1s

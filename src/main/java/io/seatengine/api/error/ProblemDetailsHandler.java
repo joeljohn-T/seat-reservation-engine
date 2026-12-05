@@ -11,6 +11,8 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.jdbc.CannotGetJdbcConnectionException;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
@@ -66,6 +68,23 @@ public class ProblemDetailsHandler extends ResponseEntityExceptionHandler {
 		log.warn("Lock contention: {}", ex.getMostSpecificCause().getMessage());
 		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
 				"too much contention on these seats, please retry");
+		problem.setProperty(CODE, ErrorCode.CONTENTION.name());
+		return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header(HttpHeaders.RETRY_AFTER, "1").body(problem);
+	}
+
+	/**
+	 * No pooled database connection became free within Hikari's {@code connection-timeout}.
+	 * With virtual threads the number of concurrent requests is no longer capped by a thread
+	 * pool, so the connection pool is where overload shows up: requests queue for a connection,
+	 * and after the timeout they get this 503 instead of waiting forever. Nothing was written,
+	 * so a retry is safe. (JdbcTemplate reports it as CannotGetJdbcConnectionException; a
+	 * transaction that can't get its connection reports CannotCreateTransactionException.)
+	 */
+	@ExceptionHandler({CannotGetJdbcConnectionException.class, CannotCreateTransactionException.class})
+	public ResponseEntity<ProblemDetail> handleNoConnection(Exception ex) {
+		log.warn("No database connection available: {}", ex.getMessage());
+		ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
+				"the service is overloaded (no database connection became available in time), please retry");
 		problem.setProperty(CODE, ErrorCode.CONTENTION.name());
 		return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).header(HttpHeaders.RETRY_AFTER, "1").body(problem);
 	}

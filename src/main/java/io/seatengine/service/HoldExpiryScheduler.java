@@ -1,5 +1,6 @@
 package io.seatengine.service;
 
+import io.seatengine.infra.LogContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -28,14 +29,16 @@ public class HoldExpiryScheduler {
 
 	@Scheduled(fixedDelayString = "${reservation.expiry.sweep-interval}")
 	void sweep() {
-		try {
-			int expired = expiry.sweep();
-			if (expired > 0) {
-				log.info("Expired {} holds", expired);
+		try (var ignored = LogContext.backgroundJob("sweep")) {
+			try {
+				int expired = expiry.sweep();
+				if (expired > 0) {
+					log.info("Expired {} holds", expired);
+				}
+			} catch (RuntimeException e) {
+				// Nothing is lost: the failed batch rolled back and the next run picks it up again.
+				log.warn("Hold expiry sweep failed, retrying next run: {}", e.getMessage());
 			}
-		} catch (RuntimeException e) {
-			// Nothing is lost: the failed batch rolled back and the next run picks it up again.
-			log.warn("Hold expiry sweep failed, retrying next run: {}", e.getMessage());
 		}
 	}
 }

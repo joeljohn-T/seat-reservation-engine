@@ -1,5 +1,6 @@
 package io.seatengine.service;
 
+import io.micrometer.core.instrument.Timer;
 import io.seatengine.config.ReservationProperties;
 import io.seatengine.domain.ErrorCode;
 import io.seatengine.domain.Event;
@@ -8,6 +9,8 @@ import io.seatengine.domain.Hold;
 import io.seatengine.domain.HoldRules;
 import io.seatengine.domain.HoldStatus;
 import io.seatengine.domain.ReservationException;
+import io.seatengine.infra.ReservationMetrics;
+import io.seatengine.infra.ReservationMetrics.HoldOutcome;
 import io.seatengine.persistence.EventRepository;
 import io.seatengine.persistence.EventSeatRepository;
 import io.seatengine.persistence.HoldRepository;
@@ -36,9 +39,11 @@ public class HoldService {
 	private final HoldRepository holds;
 	private final HoldExpiryService expiry;
 	private final TransactionTemplate tx;
+	private final ReservationMetrics metrics;
 
 	public HoldService(SeatHoldStrategies strategies, ReservationProperties properties, EventRepository events,
-			EventSeatRepository eventSeats, HoldRepository holds, HoldExpiryService expiry, TransactionTemplate tx) {
+			EventSeatRepository eventSeats, HoldRepository holds, HoldExpiryService expiry, TransactionTemplate tx,
+			ReservationMetrics metrics) {
 		this.strategies = strategies;
 		this.properties = properties;
 		this.events = events;
@@ -46,6 +51,7 @@ public class HoldService {
 		this.holds = holds;
 		this.expiry = expiry;
 		this.tx = tx;
+		this.metrics = metrics;
 	}
 
 	/**
@@ -59,6 +65,10 @@ public class HoldService {
 	 * on the spot and the request is tried once more. This check runs only after the
 	 * {@code ACTIVE_HOLD_EXISTS} error, so normal requests don't pay for an extra query.
 	 *
+	 * <p>Every request that passes validation and reaches the strategy is recorded once in the
+	 * hold metrics (attempted, succeeded or conflicted, and the latency timer, tagged with the
+	 * active strategy). The one retry is part of the same request, not a second attempt.
+	 *
 	 * @throws ReservationException {@code INVALID_SEAT_SELECTION}, {@code TOO_MANY_SEATS}, {@code EVENT_NOT_FOUND},
 	 *         {@code EVENT_NOT_ON_SALE}, {@code UNKNOWN_SEATS}, {@code SEAT_UNAVAILABLE} or {@code ACTIVE_HOLD_EXISTS}
 	 */
@@ -70,20 +80,46 @@ public class HoldService {
 			throw new ReservationException(ErrorCode.EVENT_NOT_ON_SALE, "event is " + event.status() + ", not ON_SALE");
 		}
 
-		HoldResult result;
+		String strategy = strategies.active().name();
+		Timer.Sample timing = metrics.startHold();
+		HoldOutcome outcome = HoldOutcome.ERROR;
 		try {
-			result = strategies.active().tryHold(eventId, userId, seatIds, properties.holdTtl());
+			HoldResult result = tryHoldExpiringOwnOldHold(eventId, userId, seatIds);
+			return switch (result) {
+				case HoldResult.Held held -> {
+					outcome = HoldOutcome.HELD;
+					yield new HoldSnapshot(
+							new Hold(held.holdId(), eventId, userId, HoldStatus.ACTIVE, held.expiresAt(), seatIds), held.now());
+				}
+				case HoldResult.Conflict conflict -> {
+					ReservationException error = conflictError(eventId, conflict.unavailableSeatIds());
+					outcome = error.code() == ErrorCode.SEAT_UNAVAILABLE ? HoldOutcome.CONFLICT : HoldOutcome.REJECTED;
+					throw error;
+				}
+			};
+		} catch (ReservationException e) {
+			if (outcome == HoldOutcome.ERROR) {
+				outcome = HoldOutcome.REJECTED;
+			}
+			throw e;
+		} finally {
+			metrics.holdFinished(timing, strategy, outcome);
+		}
+	}
+
+	/**
+	 * Runs the strategy; if it refuses because the user still has an active hold that has in
+	 * fact expired (the sweeper hasn't reached it), expires that hold and tries exactly once more.
+	 */
+	private HoldResult tryHoldExpiringOwnOldHold(UUID eventId, String userId, List<String> seatIds) {
+		try {
+			return strategies.active().tryHold(eventId, userId, seatIds, properties.holdTtl());
 		} catch (ReservationException e) {
 			if (e.code() != ErrorCode.ACTIVE_HOLD_EXISTS || !expiry.expireOwnExpiredHold(eventId, userId)) {
 				throw e;
 			}
-			result = strategies.active().tryHold(eventId, userId, seatIds, properties.holdTtl());
+			return strategies.active().tryHold(eventId, userId, seatIds, properties.holdTtl());
 		}
-		return switch (result) {
-			case HoldResult.Held held -> new HoldSnapshot(
-					new Hold(held.holdId(), eventId, userId, HoldStatus.ACTIVE, held.expiresAt(), seatIds), held.now());
-			case HoldResult.Conflict conflict -> throw conflictError(eventId, conflict.unavailableSeatIds());
-		};
 	}
 
 	/**

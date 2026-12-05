@@ -1,5 +1,6 @@
 package io.seatengine.service;
 
+import io.seatengine.infra.LogContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -25,13 +26,15 @@ public class IdempotencyKeyPurger {
 	@Scheduled(fixedDelayString = "${reservation.idempotency.purge-interval}",
 			initialDelayString = "${reservation.idempotency.purge-interval}")
 	void purge() {
-		try {
-			int deleted = idempotency.purgeExpired();
-			if (deleted > 0) {
-				log.info("Purged {} expired idempotency keys", deleted);
+		try (var ignored = LogContext.backgroundJob("purge")) {
+			try {
+				int deleted = idempotency.purgeExpired();
+				if (deleted > 0) {
+					log.info("Purged {} expired idempotency keys", deleted);
+				}
+			} catch (RuntimeException e) {
+				log.warn("Idempotency key purge failed, retrying next run: {}", e.getMessage());
 			}
-		} catch (RuntimeException e) {
-			log.warn("Idempotency key purge failed, retrying next run: {}", e.getMessage());
 		}
 	}
 }

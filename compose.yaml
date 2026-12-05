@@ -50,6 +50,35 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    # Docker sends SIGTERM, then SIGKILL after this long. It must be longer than the app's
+    # graceful-shutdown timeout (20s) so in-flight requests can finish.
+    stop_grace_period: 30s
+
+  # Metrics: Prometheus scrapes the app every 5s; Grafana shows the provisioned dashboard.
+  prometheus:
+    image: prom/prometheus:v3.4.0
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - app
+
+  grafana:
+    image: grafana/grafana:11.6.0
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      # Anyone on this machine can view dashboards without logging in (local stack only).
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/seat-engine.json
+    volumes:
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./ops/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
 
 volumes:
   pgdata:

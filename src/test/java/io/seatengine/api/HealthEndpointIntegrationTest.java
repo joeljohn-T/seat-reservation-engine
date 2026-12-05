@@ -10,6 +10,7 @@ class HealthEndpointIntegrationTest extends AbstractIntegrationTest {
 		client.get().uri("/actuator/health")
 				.exchange()
 				.expectStatus().isOk()
+				.expectHeader().exists("X-Request-Id")
 				.expectBody()
 				.jsonPath("$.status").isEqualTo("UP")
 				.jsonPath("$.components.db.status").isEqualTo("UP")

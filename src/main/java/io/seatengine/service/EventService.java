@@ -30,11 +30,14 @@ public class EventService {
 	private final VenueRepository venues;
 	private final EventRepository events;
 	private final EventSeatRepository eventSeats;
+	private final SeatMapCache seatMapCache;
 
-	public EventService(VenueRepository venues, EventRepository events, EventSeatRepository eventSeats) {
+	public EventService(VenueRepository venues, EventRepository events, EventSeatRepository eventSeats,
+			SeatMapCache seatMapCache) {
 		this.venues = venues;
 		this.events = events;
 		this.eventSeats = eventSeats;
+		this.seatMapCache = seatMapCache;
 	}
 
 	/**
@@ -79,15 +82,21 @@ public class EventService {
 	}
 
 	/**
-	 * Returns the status of every seat of the event. Not cached yet (the Redis cache arrives
-	 * in Phase 6); the hold path never relies on this view either way.
+	 * Returns the status of every seat of the event, through {@link SeatMapCache}, so it may be
+	 * up to {@code reservation.seat-map-cache.ttl} old. The hold path never uses this view.
+	 *
+	 * <p>Deliberately not {@code @Transactional}: a transaction takes a pooled connection as soon
+	 * as it starts, so even cache hits would compete for the small DB pool. On a miss, the two
+	 * reads run without a shared transaction; that is fine because events are never deleted.
+	 * An unknown event is never cached: its loader throws before anything is written.
 	 *
 	 * @throws ReservationException {@code EVENT_NOT_FOUND}
 	 */
-	@Transactional(readOnly = true)
 	public List<EventSeat> getSeatMap(UUID eventId) {
-		requireEvent(eventId);
-		return eventSeats.findSeatMap(eventId);
+		return seatMapCache.get(eventId, () -> {
+			requireEvent(eventId);
+			return eventSeats.findSeatMap(eventId);
+		});
 	}
 
 	private Event requireEvent(UUID eventId) {

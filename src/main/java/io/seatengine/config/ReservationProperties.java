@@ -26,6 +26,7 @@ import java.time.Duration;
  * @param expiry          the background sweeper that expires holds
  * @param idempotency     the Idempotency-Key handling of POST holds and POST confirm
  * @param rateLimit       the per-user token bucket in front of POST holds
+ * @param seatMapCache    the Redis cache in front of GET seat map
  */
 @Validated
 @ConfigurationProperties("reservation")
@@ -37,7 +38,15 @@ public record ReservationProperties(
 		@NotNull @Valid Payment payment,
 		@NotNull @Valid Expiry expiry,
 		@NotNull @Valid Idempotency idempotency,
-		@NotNull @Valid RateLimit rateLimit) {
+		@NotNull @Valid RateLimit rateLimit,
+		@NotNull @Valid SeatMapCache seatMapCache) {
+
+	/**
+	 * @param ttl how long a cached seat map is served before it is rebuilt from Postgres, which
+	 *            is also the most out of date it can be
+	 */
+	public record SeatMapCache(@NotNull Duration ttl) {
+	}
 
 	/**
 	 * @param latency     how long each simulated charge takes

@@ -2,10 +2,13 @@ package io.seatengine.service;
 
 import io.seatengine.config.ReservationProperties;
 import io.seatengine.domain.Hold;
+import io.seatengine.infra.ReservationMetrics;
 import io.seatengine.persistence.EventSeatRepository;
 import io.seatengine.persistence.HoldRepository;
 import io.seatengine.strategy.SeatHoldStrategies;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
@@ -30,14 +33,16 @@ public class HoldExpiryService {
 	private final EventSeatRepository eventSeats;
 	private final SeatHoldStrategies strategies;
 	private final TransactionTemplate tx;
+	private final ReservationMetrics metrics;
 	private final int batchSize;
 
 	public HoldExpiryService(HoldRepository holds, EventSeatRepository eventSeats, SeatHoldStrategies strategies,
-			TransactionTemplate tx, ReservationProperties properties) {
+			TransactionTemplate tx, ReservationMetrics metrics, ReservationProperties properties) {
 		this.holds = holds;
 		this.eventSeats = eventSeats;
 		this.strategies = strategies;
 		this.tx = tx;
+		this.metrics = metrics;
 		this.batchSize = properties.expiry().batchSize();
 	}
 
@@ -86,7 +91,25 @@ public class HoldExpiryService {
 		List<UUID> ids = lockedHolds.stream().map(Hold::id).toList();
 		holds.markExpired(ids);
 		eventSeats.releaseSeatsOfHolds(ids);
+		countAfterCommit(lockedHolds.size());
 		return lockedHolds;
+	}
+
+	/**
+	 * Adds to {@code holds.expired} only once the surrounding transaction has committed, so an
+	 * expiry that is rolled back is never counted. One place covers every path: sweeper, lazy
+	 * expiry on a new hold, on release and on confirm.
+	 */
+	private void countAfterCommit(int expired) {
+		if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+			throw new IllegalStateException("expireLocked must run inside a transaction");
+		}
+		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+			@Override
+			public void afterCommit() {
+				metrics.holdsExpired(expired);
+			}
+		});
 	}
 
 	/**

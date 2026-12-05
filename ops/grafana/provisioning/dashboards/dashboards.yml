@@ -1,0 +1,10 @@
+# Loads every dashboard JSON from /var/lib/grafana/dashboards (ops/grafana/dashboards in the repo).
+apiVersion: 1
+
+providers:
+  - name: seat-engine
+    folder: Seat Engine
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards
