@@ -8,6 +8,7 @@ import io.seatengine.domain.EventStatus;
 import io.seatengine.domain.Hold;
 import io.seatengine.domain.HoldRules;
 import io.seatengine.domain.HoldStatus;
+import io.seatengine.domain.SeatStatus;
 import io.seatengine.domain.ReservationException;
 import io.seatengine.infra.ReservationMetrics;
 import io.seatengine.infra.ReservationMetrics.HoldOutcome;
@@ -40,10 +41,11 @@ public class HoldService {
 	private final HoldExpiryService expiry;
 	private final TransactionTemplate tx;
 	private final ReservationMetrics metrics;
+	private final SeatChangePublisher seatChanges;
 
 	public HoldService(SeatHoldStrategies strategies, ReservationProperties properties, EventRepository events,
 			EventSeatRepository eventSeats, HoldRepository holds, HoldExpiryService expiry, TransactionTemplate tx,
-			ReservationMetrics metrics) {
+			ReservationMetrics metrics, SeatChangePublisher seatChanges) {
 		this.strategies = strategies;
 		this.properties = properties;
 		this.events = events;
@@ -52,6 +54,7 @@ public class HoldService {
 		this.expiry = expiry;
 		this.tx = tx;
 		this.metrics = metrics;
+		this.seatChanges = seatChanges;
 	}
 
 	/**
@@ -68,6 +71,8 @@ public class HoldService {
 	 * <p>Every request that passes validation and reaches the strategy is recorded once in the
 	 * hold metrics (attempted, succeeded or conflicted, and the latency timer, tagged with the
 	 * active strategy). The one retry is part of the same request, not a second attempt.
+	 *
+	 * <p>A successful hold is announced to live seat streams; the strategy has committed by then.
 	 *
 	 * @throws ReservationException {@code INVALID_SEAT_SELECTION}, {@code TOO_MANY_SEATS}, {@code EVENT_NOT_FOUND},
 	 *         {@code EVENT_NOT_ON_SALE}, {@code UNKNOWN_SEATS}, {@code SEAT_UNAVAILABLE} or {@code ACTIVE_HOLD_EXISTS}
@@ -88,6 +93,7 @@ public class HoldService {
 			return switch (result) {
 				case HoldResult.Held held -> {
 					outcome = HoldOutcome.HELD;
+					seatChanges.seatsChanged(eventId, seatIds, SeatStatus.HELD);
 					yield new HoldSnapshot(
 							new Hold(held.holdId(), eventId, userId, HoldStatus.ACTIVE, held.expiresAt(), seatIds), held.now());
 				}

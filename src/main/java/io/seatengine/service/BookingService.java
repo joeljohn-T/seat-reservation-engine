@@ -7,6 +7,7 @@ import io.seatengine.domain.Hold;
 import io.seatengine.domain.HoldSnapshot;
 import io.seatengine.domain.HoldStatus;
 import io.seatengine.domain.ReservationException;
+import io.seatengine.domain.SeatStatus;
 import io.seatengine.infra.PaymentGateway;
 import io.seatengine.infra.ReservationMetrics;
 import io.seatengine.infra.PaymentResult;
@@ -67,10 +68,11 @@ public class BookingService {
 	private final SeatHoldStrategies strategies;
 	private final TransactionTemplate tx;
 	private final ReservationMetrics metrics;
+	private final SeatChangePublisher seatChanges;
 
 	public BookingService(HoldRepository holds, BookingRepository bookings, EventSeatRepository eventSeats,
 			HoldExpiryService expiry, PaymentGateway payments, SeatHoldStrategies strategies, TransactionTemplate tx,
-			ReservationMetrics metrics) {
+			ReservationMetrics metrics, SeatChangePublisher seatChanges) {
 		this.holds = holds;
 		this.bookings = bookings;
 		this.eventSeats = eventSeats;
@@ -79,6 +81,7 @@ public class BookingService {
 		this.strategies = strategies;
 		this.tx = tx;
 		this.metrics = metrics;
+		this.seatChanges = seatChanges;
 	}
 
 	/** What step 1 hands to step 2: the hold and how much to charge for it. */
@@ -117,6 +120,7 @@ public class BookingService {
 		// Step 3 has committed: only now is the booking real enough to count.
 		metrics.bookingConfirmed(strategies.active().name());
 		strategies.active().seatsBooked(booking.eventId(), holdId, booking.seatIds());
+		seatChanges.seatsChanged(booking.eventId(), booking.seatIds(), SeatStatus.BOOKED);
 		return booking;
 	}
 
@@ -166,6 +170,7 @@ public class BookingService {
 		if (result.changed()) {
 			Booking booking = result.booking();
 			strategies.active().seatsReleased(booking.eventId(), booking.holdId(), booking.seatIds());
+			seatChanges.seatsChanged(booking.eventId(), booking.seatIds(), SeatStatus.AVAILABLE);
 		}
 		return result.booking();
 	}

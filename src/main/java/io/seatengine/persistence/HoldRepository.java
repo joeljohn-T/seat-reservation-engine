@@ -114,6 +114,24 @@ public class HoldRepository {
 				""", eventId, userId).stream().map(HoldSnapshot::hold).toList();
 	}
 
+	/**
+	 * Locks every ACTIVE hold of the event, in id order (a fixed order, so two callers can't
+	 * deadlock on them). Used by the demo reset.
+	 */
+	public List<Hold> lockActiveOfEvent(UUID eventId) {
+		return selectHolds("""
+				WHERE h.event_id = ? AND h.status = 'ACTIVE'
+				ORDER BY h.id
+				FOR UPDATE OF h
+				""", eventId).stream().map(HoldSnapshot::hold).toList();
+	}
+
+	/** Marks the given holds RELEASED. The caller must hold their row locks. */
+	public void markReleased(List<UUID> holdIds) {
+		jdbc.update("UPDATE hold SET status = 'RELEASED' WHERE id = ANY(?::uuid[]) AND status = 'ACTIVE'",
+				(Object) SqlArrays.uuids(holdIds));
+	}
+
 	/** Marks the given holds EXPIRED. The caller must hold their row locks. */
 	public void markExpired(List<UUID> holdIds) {
 		jdbc.update("UPDATE hold SET status = 'EXPIRED' WHERE id = ANY(?::uuid[]) AND status = 'ACTIVE'",

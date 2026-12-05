@@ -19,12 +19,18 @@ public enum ErrorCode {
 	INVALID_IDEMPOTENCY_KEY(400),
 	/** The mock payment gateway declined the charge. The hold stays active, so the user can retry. */
 	PAYMENT_FAILED(402),
+	/** The admin token header is missing or wrong. */
+	ADMIN_TOKEN_INVALID(401),
 	HOLD_NOT_OWNED(403),
 	BOOKING_NOT_OWNED(403),
 	VENUE_NOT_FOUND(404),
 	EVENT_NOT_FOUND(404),
 	HOLD_NOT_FOUND(404),
 	BOOKING_NOT_FOUND(404),
+	/** The admin endpoint is turned off because no admin token is configured. */
+	ADMIN_DISABLED(404),
+	/** The demo is turned off, or its event doesn't exist. */
+	DEMO_NOT_AVAILABLE(404),
 	SEAT_UNAVAILABLE(409),
 	ACTIVE_HOLD_EXISTS(409),
 	EVENT_NOT_ON_SALE(409),

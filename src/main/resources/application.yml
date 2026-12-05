@@ -99,7 +99,33 @@ reservation:
     # Token bucket per user on POST holds: a steady 5 requests/second, bursts of up to 10.
     holds-per-second: 5
     hold-burst: 10
+    # Per client IP, on top of the per-user bucket. Off locally (load tests come from one IP);
+    # the prod profile turns it on, because anyone can invent new user ids.
+    ip-holds-enabled: false
+    ip-holds-per-second: 10
+    ip-hold-burst: 20
+    # The race-demo button fires many requests at once, so one IP may start it only every 10s
+    # (bursts of 2).
+    race-per-second: 0.1
+    race-burst: 2
   seat-map-cache:
     # GET seat map is served from Redis for this long before it is rebuilt from Postgres.
     # The map may be this stale; the hold path never reads it, so that never causes a double booking.
     ttl: 1s
+  stream:
+    # Live seat updates (Server-Sent Events). Each open stream costs a little memory, no thread
+    # and no database connection; the cap keeps one instance from being flooded with them.
+    max-connections: 500
+    heartbeat-interval: 15s
+    timeout: 30m
+  demo:
+    # A small demo event (120 seats) created at startup if missing, used by the page at "/".
+    enabled: true
+    event-name: Live demo
+    reset-interval: 30m
+    # Secret for POST /api/v1/admin/demo/reset. Blank turns the endpoint off.
+    admin-token: ${ADMIN_TOKEN:}
+    race-size: 50
+  admin-api:
+    # POST /venues and POST /events. Off in production, where only the demo event exists.
+    enabled: true

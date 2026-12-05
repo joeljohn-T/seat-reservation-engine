@@ -1,0 +1,71 @@
+# Production profile (SPRING_PROFILES_ACTIVE=prod), for the public demo on a small free-tier host.
+# Everything secret or host-specific comes from environment variables; nothing here is a secret.
+#
+#   DATABASE_URL  postgresql://user:password@host/db  (TLS is added if the URL doesn't ask for it;
+#                 see DatabaseUrlEnvironmentPostProcessor)
+#   REDIS_URL     rediss://default:password@host:6379  (rediss = Redis over TLS)
+#   ADMIN_TOKEN   secret for POST /api/v1/admin/demo/reset
+spring:
+  datasource:
+    hikari:
+      # 5, not 16: the app runs on a fraction of one CPU and the free database on about a quarter
+      # of one, so more connections couldn't run at the same time anyway; they would only queue
+      # inside Postgres instead of in Hikari. 5 also stays far below the database's connection
+      # limit, leaving room for a second instance during a redeploy and for a psql session.
+      maximum-pool-size: 5
+      minimum-idle: 2
+      # Longer than locally: a scale-to-zero database may take a few seconds to wake up.
+      connection-timeout: 10000
+      # Replace connections every 5 minutes, before a provider's proxy drops idle ones.
+      max-lifetime: 300000
+      # Must be below max-lifetime, or Hikari ignores it (and logs a warning). Connections above
+      # minimum-idle that sit unused for 2 minutes are closed.
+      idle-timeout: 120000
+  data:
+    redis:
+      # Required: startup fails with a clear message if REDIS_URL is missing.
+      url: ${REDIS_URL}
+      timeout: 2s
+
+server:
+  # Behind the host's load balancer: take the client's IP and https from X-Forwarded-* headers
+  # (Tomcat trusts them only from private-network proxies). Used by the per-IP rate limits.
+  forward-headers-strategy: native
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Only health and info are public. The Prometheus endpoint stays off the internet.
+        include: health,info
+  endpoint:
+    health:
+      show-components: never
+      show-details: never
+      # /actuator/health/liveness and /readiness, for the host's health check.
+      probes:
+        enabled: true
+  info:
+    env:
+      enabled: true
+
+# Shown at /actuator/info. The deploy pipeline polls it to know when the new commit is live.
+info:
+  app:
+    commit: ${RENDER_GIT_COMMIT:${HEROKU_SLUG_COMMIT:${SOURCE_COMMIT:unknown}}}
+
+springdoc:
+  swagger-ui:
+    # Swagger UI stays up, but "Try it out" only works for GET: it can't be used to send writes.
+    supported-submit-methods: get
+
+reservation:
+  # Short holds, so seats on the public demo come back quickly.
+  hold-ttl: 60s
+  rate-limit:
+    ip-holds-enabled: true
+  stream:
+    max-connections: 100
+  admin-api:
+    # No venue or event creation in production: only the demo event exists.
+    enabled: false

@@ -15,6 +15,8 @@ final class FilterSupport {
 	static final Pattern CREATE_HOLD = Pattern.compile("/api/v1/events/[^/]+/holds");
 	/** {@code POST /api/v1/holds/{holdId}/confirm}. */
 	static final Pattern CONFIRM_HOLD = Pattern.compile("/api/v1/holds/[^/]+/confirm");
+	/** {@code POST /api/v1/demo/race}. */
+	static final Pattern DEMO_RACE = Pattern.compile("/api/v1/demo/race");
 
 	private FilterSupport() {
 	}

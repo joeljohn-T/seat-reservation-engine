@@ -117,6 +117,18 @@ public class SeatMapCache {
 		}
 	}
 
+	/**
+	 * Drops the cached map, so the next read rebuilds it. Only the demo reset uses this: it changes
+	 * every seat at once, and clients reload the map right after it.
+	 */
+	public void evict(UUID eventId) {
+		try {
+			redis.delete(key(eventId));
+		} catch (DataAccessException e) {
+			log.warn("Seat-map cache evict failed (the entry expires on its own): {}", e.getMessage());
+		}
+	}
+
 	static String key(UUID eventId) {
 		return "seatmap:{" + eventId + "}";
 	}

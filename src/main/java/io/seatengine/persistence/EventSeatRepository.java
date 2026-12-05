@@ -201,6 +201,35 @@ public class EventSeatRepository {
 				(Object) SqlArrays.uuids(holdIds));
 	}
 
+	/**
+	 * Returns every seat of the event that isn't AVAILABLE to AVAILABLE (the demo reset). The rows
+	 * are locked first in (event_id, seat_id) order, the order every other seat write uses. The
+	 * caller must already hold the locks of the event's active holds and confirmed bookings.
+	 *
+	 * @return the number of seats freed
+	 */
+	public int releaseAllSeats(UUID eventId) {
+		return jdbc.update("""
+						WITH locked AS (
+						    SELECT event_id, seat_id FROM event_seat
+						    WHERE event_id = ? AND status <> 'AVAILABLE'
+						    ORDER BY event_id, seat_id
+						    FOR UPDATE
+						)
+						UPDATE event_seat es
+						SET status = 'AVAILABLE', hold_id = NULL, booking_id = NULL, version = version + 1, updated_at = now()
+						FROM locked
+						WHERE es.event_id = locked.event_id AND es.seat_id = locked.seat_id
+						""",
+				eventId);
+	}
+
+	/** Ids of the event's AVAILABLE seats right now, read from Postgres (not the seat-map cache). */
+	public List<String> findAvailableSeatIds(UUID eventId) {
+		return jdbc.queryForList("SELECT seat_id FROM event_seat WHERE event_id = ? AND status = 'AVAILABLE' ORDER BY seat_id",
+				String.class, eventId);
+	}
+
 	/** Sum of the seats' prices: what a hold costs. */
 	public long totalPriceCents(UUID eventId, List<String> seatIds) {
 		return jdbc.queryForObject(

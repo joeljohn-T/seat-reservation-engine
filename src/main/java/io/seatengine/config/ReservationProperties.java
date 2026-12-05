@@ -27,6 +27,9 @@ import java.time.Duration;
  * @param idempotency     the Idempotency-Key handling of POST holds and POST confirm
  * @param rateLimit       the per-user token bucket in front of POST holds
  * @param seatMapCache    the Redis cache in front of GET seat map
+ * @param stream          the live seat-update streams (Server-Sent Events)
+ * @param demo            the public demo: its event, reset and race button
+ * @param adminApi        the seeding endpoints (POST venues and events)
  */
 @Validated
 @ConfigurationProperties("reservation")
@@ -39,7 +42,43 @@ public record ReservationProperties(
 		@NotNull @Valid Expiry expiry,
 		@NotNull @Valid Idempotency idempotency,
 		@NotNull @Valid RateLimit rateLimit,
-		@NotNull @Valid SeatMapCache seatMapCache) {
+		@NotNull @Valid SeatMapCache seatMapCache,
+		@NotNull @Valid Stream stream,
+		@NotNull @Valid Demo demo,
+		@NotNull @Valid AdminApi adminApi) {
+
+	/**
+	 * @param maxConnections    most open seat streams on one instance; more get 503 CONTENTION
+	 * @param heartbeatInterval how often an SSE comment is sent on every open stream, so proxies
+	 *                          don't close a quiet connection and dead clients are noticed
+	 * @param timeout           how long one stream stays open; the browser then reconnects on its own
+	 */
+	public record Stream(
+			@Min(1) int maxConnections,
+			@NotNull Duration heartbeatInterval,
+			@NotNull Duration timeout) {
+	}
+
+	/**
+	 * @param enabled       whether the demo event is created at startup and the demo endpoints work
+	 * @param eventName     name of the demo event; the seeder finds it by this name
+	 * @param resetInterval how often the demo event is reset automatically
+	 * @param adminToken    secret for POST /api/v1/admin/demo/reset; blank turns that endpoint off
+	 * @param raceSize      how many simultaneous hold requests the race button sends
+	 */
+	public record Demo(
+			boolean enabled,
+			@NotBlank String eventName,
+			@NotNull Duration resetInterval,
+			String adminToken,
+			@Min(2) @Max(200) int raceSize) {
+	}
+
+	/**
+	 * @param enabled whether POST /venues and POST /events exist (off in production)
+	 */
+	public record AdminApi(boolean enabled) {
+	}
 
 	/**
 	 * @param ttl how long a cached seat map is served before it is rebuilt from Postgres, which
@@ -85,13 +124,25 @@ public record ReservationProperties(
 	}
 
 	/**
-	 * @param holdsPerSecond tokens added to each user's bucket per second: the sustained rate of
-	 *                       hold requests one user may make
-	 * @param holdBurst      bucket size: how many hold requests one user may make at once after
-	 *                       being idle
+	 * @param holdsPerSecond   tokens added to each user's bucket per second: the sustained rate of
+	 *                         hold requests one user may make
+	 * @param holdBurst        bucket size: how many hold requests one user may make at once after
+	 *                         being idle
+	 * @param ipHoldsEnabled   whether hold requests are also limited per client IP. User ids are
+	 *                         not authenticated, so on a public site anyone can make up new ones;
+	 *                         the per-IP bucket is what limits them (on in production)
+	 * @param ipHoldsPerSecond sustained hold requests per second from one IP
+	 * @param ipHoldBurst      hold requests one IP may send at once
+	 * @param racePerSecond    sustained race-demo runs per second from one IP
+	 * @param raceBurst        race-demo runs one IP may start at once
 	 */
 	public record RateLimit(
 			@DecimalMin("0.001") double holdsPerSecond,
-			@Min(1) int holdBurst) {
+			@Min(1) int holdBurst,
+			boolean ipHoldsEnabled,
+			@DecimalMin("0.001") double ipHoldsPerSecond,
+			@Min(1) int ipHoldBurst,
+			@DecimalMin("0.001") double racePerSecond,
+			@Min(1) int raceBurst) {
 	}
 }

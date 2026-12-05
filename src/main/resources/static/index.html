@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Seat Reservation Engine: live demo</title>
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <header>
+    <h1>Seat Reservation Engine</h1>
+    <p class="tagline">Thousands of people, one seat: it is never sold twice.</p>
+  </header>
+
+  <main>
+    <section class="panel intro">
+      <p>
+        You are <strong id="user-id">…</strong>.
+        <strong>Open this page in two tabs and try to grab the same seat.</strong>
+        Each tab is a different user, and every seat change shows up live in all of them.
+      </p>
+      <p class="small">
+        Strategy: <strong id="strategy">…</strong> ·
+        Holds last <strong id="hold-ttl">…</strong> ·
+        Up to <strong id="max-seats">…</strong> seats per hold ·
+        Live updates: <strong id="live-status">connecting…</strong>
+      </p>
+    </section>
+
+    <section class="panel">
+      <div class="stats">
+        <div><span id="count-available">–</span><label>available</label></div>
+        <div><span id="count-held">–</span><label>held</label></div>
+        <div><span id="count-booked">–</span><label>booked</label></div>
+      </div>
+      <div class="legend">
+        <span><i class="seat available"></i>available</span>
+        <span><i class="seat mine"></i>held by you</span>
+        <span><i class="seat held"></i>held by someone else</span>
+        <span><i class="seat booked"></i>booked</span>
+        <span><i class="seat available selected"></i>selected</span>
+      </div>
+      <div class="stage">STAGE</div>
+      <div id="seat-map" class="seat-map" aria-label="Seat map"></div>
+    </section>
+
+    <section class="panel actions">
+      <div class="buttons">
+        <button id="hold-button" disabled>Hold selected seats</button>
+        <button id="confirm-button" disabled>Confirm (mock pay)</button>
+        <button id="release-button" class="secondary" disabled>Release</button>
+      </div>
+      <p id="hold-info" class="small">Pick seats on the map, then hold them.</p>
+      <p id="message" class="message" role="status"></p>
+    </section>
+
+    <section class="panel race">
+      <h2>Race demo</h2>
+      <p class="small">
+        Sends <strong id="race-size">50</strong> hold requests for the same random free seat at the same instant,
+        each from a different user. Exactly one can win.
+      </p>
+      <button id="race-button">Start the race</button>
+      <div id="race-result" class="race-result" hidden>
+        <p id="race-headline" class="headline"></p>
+        <p id="race-details" class="small"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="small">
+    Payments are simulated. Seats reset every 30 minutes.
+    <a href="/swagger-ui.html">API docs</a>
+  </footer>
+
+  <script src="demo.js"></script>
+</body>
+</html>

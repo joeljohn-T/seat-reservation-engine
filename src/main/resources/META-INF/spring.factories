@@ -1,0 +1,4 @@
+# Runs before the application context starts: turns DATABASE_URL (postgresql://user:pass@host/db)
+# into Spring datasource properties. See DatabaseUrlEnvironmentPostProcessor.
+org.springframework.boot.EnvironmentPostProcessor=\
+io.seatengine.config.DatabaseUrlEnvironmentPostProcessor

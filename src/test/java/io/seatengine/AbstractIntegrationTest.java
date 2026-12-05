@@ -45,17 +45,24 @@ import java.util.UUID;
  * otherwise replaces with a plain in-memory registry in tests, so the metrics tests see the
  * same meters production exports.
  *
+ * <p>The demo is on, as in production: the startup seeder creates the demo event, and the admin
+ * reset endpoint accepts {@link #ADMIN_TOKEN}. Only {@code DemoApiIntegrationTest} uses that event.
+ *
  * <p>Tests don't clean the database between runs: each test creates its own venue and event
  * with fresh UUIDs, so tests can't see each other's data.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
 		properties = {"reservation.expiry.sweeper-enabled=false", "reservation.expiry.batch-size=25",
 				"reservation.rate-limit.holds-per-second=1000", "reservation.rate-limit.hold-burst=1000",
-				"reservation.idempotency.wait-timeout=3s", "spring.datasource.hikari.connection-timeout=30000"})
+				"reservation.idempotency.wait-timeout=3s", "spring.datasource.hikari.connection-timeout=30000",
+				"reservation.demo.admin-token=" + AbstractIntegrationTest.ADMIN_TOKEN})
 @AutoConfigureRestTestClient
 @AutoConfigureMetrics
 @Import({TestcontainersConfiguration.class, TestPaymentConfiguration.class})
 public abstract class AbstractIntegrationTest {
+
+	/** The admin token configured for tests. */
+	protected static final String ADMIN_TOKEN = "test-admin-token";
 
 	@Autowired
 	protected RestTestClient client;

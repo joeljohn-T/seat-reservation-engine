@@ -2,6 +2,7 @@ package io.seatengine.service;
 
 import io.seatengine.config.ReservationProperties;
 import io.seatengine.domain.Hold;
+import io.seatengine.domain.SeatStatus;
 import io.seatengine.infra.ReservationMetrics;
 import io.seatengine.persistence.EventSeatRepository;
 import io.seatengine.persistence.HoldRepository;
@@ -34,15 +35,18 @@ public class HoldExpiryService {
 	private final SeatHoldStrategies strategies;
 	private final TransactionTemplate tx;
 	private final ReservationMetrics metrics;
+	private final SeatChangePublisher seatChanges;
 	private final int batchSize;
 
 	public HoldExpiryService(HoldRepository holds, EventSeatRepository eventSeats, SeatHoldStrategies strategies,
-			TransactionTemplate tx, ReservationMetrics metrics, ReservationProperties properties) {
+			TransactionTemplate tx, ReservationMetrics metrics, SeatChangePublisher seatChanges,
+			ReservationProperties properties) {
 		this.holds = holds;
 		this.eventSeats = eventSeats;
 		this.strategies = strategies;
 		this.tx = tx;
 		this.metrics = metrics;
+		this.seatChanges = seatChanges;
 		this.batchSize = properties.expiry().batchSize();
 	}
 
@@ -117,11 +121,13 @@ public class HoldExpiryService {
 	 * released), so it can drop state it keeps outside Postgres (Redis keys). Call only after the
 	 * transaction that freed the seats has committed:
 	 * deleting the keys earlier would let a new hold pass the Redis gate for seats that Postgres
-	 * still shows as HELD.
+	 * still shows as HELD. The same goes for live seat streams, which are told the seats are
+	 * AVAILABLE again.
 	 */
 	public void notifyReleased(List<Hold> endedHolds) {
 		for (Hold hold : endedHolds) {
 			strategies.active().seatsReleased(hold.eventId(), hold.id(), hold.seatIds());
+			seatChanges.seatsChanged(hold.eventId(), hold.seatIds(), SeatStatus.AVAILABLE);
 		}
 	}
 }

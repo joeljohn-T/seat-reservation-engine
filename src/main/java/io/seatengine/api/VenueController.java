@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -16,8 +17,12 @@ import org.springframework.web.bind.annotation.RestController;
 import java.net.URI;
 import java.util.UUID;
 
-/** Admin endpoint for creating venues (used for seeding). */
+/**
+ * Admin endpoint for creating venues (used for seeding). It only exists when
+ * {@code reservation.admin-api.enabled} is true; production turns it off.
+ */
 @RestController
+@ConditionalOnBooleanProperty(name = "reservation.admin-api.enabled", matchIfMissing = true)
 @RequestMapping("/api/v1/venues")
 public class VenueController {
 

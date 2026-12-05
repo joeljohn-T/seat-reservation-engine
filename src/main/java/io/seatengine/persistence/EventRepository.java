@@ -36,4 +36,21 @@ public class EventRepository {
 		return jdbc.query("SELECT id, venue_id, name, starts_at, status FROM event WHERE id = ?", EVENT_MAPPER, eventId)
 				.stream().findFirst();
 	}
+
+	/** The oldest event with this exact name, if any (names are not unique in general). */
+	public Optional<Event> findByName(String name) {
+		return jdbc.query("SELECT id, venue_id, name, starts_at, status FROM event WHERE name = ? ORDER BY starts_at, id LIMIT 1",
+				EVENT_MAPPER, name).stream().findFirst();
+	}
+
+	/**
+	 * Takes a Postgres advisory lock named {@code lockName}, held until the current transaction
+	 * ends. Advisory locks lock a name, not a row, so they can guard work on rows that don't exist
+	 * yet, such as "create the demo event unless it exists": a second instance doing the same
+	 * waits here and then finds the event the first one created.
+	 */
+	public void lockNameForTransaction(String lockName) {
+		jdbc.query("SELECT pg_advisory_xact_lock(hashtext(?))", rs -> {
+		}, lockName);
+	}
 }

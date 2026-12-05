@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -65,6 +66,14 @@ public class BookingRepository {
 		return select(bookingId, " FOR UPDATE OF b");
 	}
 
+	/**
+	 * Locks every CONFIRMED booking of the event, in id order (a fixed order, so two callers
+	 * can't deadlock on them). Used by the demo reset.
+	 */
+	public List<Booking> lockConfirmedOfEvent(UUID eventId) {
+		return selectBookings("WHERE b.event_id = ? AND b.status = 'CONFIRMED' ORDER BY b.id FOR UPDATE OF b", eventId);
+	}
+
 	/** Marks the booking and all its seat rows CANCELLED. */
 	public void markCancelled(UUID bookingId) {
 		jdbc.update("UPDATE booking SET status = 'CANCELLED' WHERE id = ?", bookingId);
@@ -72,12 +81,15 @@ public class BookingRepository {
 	}
 
 	private Optional<Booking> select(UUID bookingId, String lockClause) {
+		return selectBookings("WHERE b.id = ?" + lockClause, bookingId).stream().findFirst();
+	}
+
+	private List<Booking> selectBookings(String whereAndLock, Object... args) {
 		return jdbc.query("""
 						SELECT b.id, b.hold_id, b.event_id, b.user_id, b.total_cents, b.status, b.created_at,
 						       ARRAY(SELECT bs.seat_id FROM booking_seat bs WHERE bs.booking_id = b.id ORDER BY bs.seat_id) AS seat_ids
 						FROM booking b
-						WHERE b.id = ?
-						""" + lockClause,
+						""" + whereAndLock,
 				(rs, i) -> new Booking(
 						rs.getObject("id", UUID.class),
 						rs.getObject("hold_id", UUID.class),
@@ -87,6 +99,6 @@ public class BookingRepository {
 						BookingStatus.valueOf(rs.getString("status")),
 						Arrays.asList((String[]) rs.getArray("seat_ids").getArray()),
 						rs.getTimestamp("created_at").toInstant()),
-				bookingId).stream().findFirst();
+				args);
 	}
 }

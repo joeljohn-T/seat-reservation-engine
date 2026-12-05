@@ -99,7 +99,12 @@ public class EventService {
 		});
 	}
 
-	private Event requireEvent(UUID eventId) {
+	/**
+	 * Returns the event, read from Postgres.
+	 *
+	 * @throws ReservationException {@code EVENT_NOT_FOUND}
+	 */
+	public Event requireEvent(UUID eventId) {
 		return events.findById(eventId)
 				.orElseThrow(() -> new ReservationException(ErrorCode.EVENT_NOT_FOUND, "event " + eventId + " does not exist"));
 	}

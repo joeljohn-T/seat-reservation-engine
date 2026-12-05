@@ -45,6 +45,8 @@ services:
       # How long a hold lasts, e.g. 10m or 30s (short values help when watching expiry).
       RESERVATION_HOLD_TTL: ${RESERVATION_HOLD_TTL:-10m}
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
+      # Secret for POST /api/v1/admin/demo/reset (local default; set your own in .env).
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-local-admin-token}
     depends_on:
       postgres:
         condition: service_healthy
